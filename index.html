@@ -129,8 +129,8 @@ function step(k){
   const inp=revT>0?-input:input;
   {const dx=dino.x+dino.w/2,dy=dino.y+dino.h/2;
    for(const m of meat)if(!m.got&&(m.x-dx)**2+(m.y-dy)**2<26**2){m.got=true;meatN++;parts.push({x:m.x,y:m.y,vx:0,vy:-1,l:20,c:'#ffb36b'});
-     if(meatN>=MEAT_GOAL&&!caveReady){caveReady=true;placeCave();say('🍖 '+MEAT_GOAL+'개! 위쪽에 동굴이 나타났어요')}}
-   if(meatN>=MEAT_BOSS&&!boss){meatToBoss();return}
+   }
+   if(meatCheck())return;
    meat=meat.filter(m=>!m.got&&m.y<H+30);
    if(cave){cave.x=cave.p.x+PW/2;cave.y=cave.p.y;cave.a+=.06*k;
      if(Math.abs(dx-cave.x)<26&&dino.y+dino.h>cave.y-48&&dino.y+dino.h<cave.y+6&&!boss){enterCave();return}
@@ -219,6 +219,7 @@ function step(k){
   score=Math.floor(maxH/12);$('sc').textContent=score;
   plats=plats.filter(p=>p.t==='f'?p.y<H+200:p.y<H+40);birds=birds.filter(b=>b.y<H+60);
   let top=Math.min(...plats.filter(p=>!p.gone).map(p=>p.y));
+  if(!isFinite(top)){plats.push({x:Math.max(0,Math.min(W-PW,dino.x+dino.w/2-PW/2)),y:Math.min(H-40,dino.y+dino.h+40),t:'n',vx:0,al:1});top=plats[plats.length-1].y}
   if(!boss&&state==='play'){while(top>-60){top-=gap();addPlat(top)}regen=false}
   for(const q of parts){q.x+=q.vx*k;q.y+=q.vy*k;q.vy+=.2*k;q.l-=k}
   parts=parts.filter(q=>q.l>0);
@@ -242,21 +243,21 @@ function killBoss(){
   nextBoss=(Math.floor(score/BI)+1)*BI;
   say('보스 격파! 🏆 '+b.name);
 }
-const ITEMS=[{n:'보호막',ic:'🛡️',c:'#5ee0ff',d:'4초 동안 무적'},{n:'슈퍼점프 신발',ic:'👟',c:'#ff5d8f',d:'다음 점프 3번이 높이 점프'},{n:'꽝',ic:'💨',c:'#9aa0a6',d:'다음 기회에!'}];
+const ITEMS=[{n:'보호막',ic:'🛡️',c:'#5ee0ff',d:'4초 동안 무적'},{n:'슈퍼점프 신발',ic:'👟',c:'#ff5d8f',d:'다음 점프 1번이 높이 점프'},{n:'고기 10개',ic:'🍖',c:'#ffb36b',d:'고기 +10개'},{n:'꽝',ic:'💨',c:'#9aa0a6',d:'다음 기회에!'}];
 function startRoulette(){
-  const q=Math.random(),res=q<.45?0:q<.9?1:2,total=15+res; // 보호막 45% · 신발 45% · 꽝 10%
+  const q=Math.random(),res=q<.35?0:q<.55?1:q<.9?2:3,total=16+res; // 보호막 35% · 신발 20% · 고기10 35% · 꽝 10%
   roul={i:0,res,total,step:0,next:4,t:0,done:0};state='item';
 }
 function rouletteStep(k){
   const r=roul;r.t+=k;
-  if(r.step<r.total){r.next-=k;if(r.next<=0){r.step++;r.i=(r.i+1)%3;r.next=3+r.step*r.step*.09}}
+  if(r.step<r.total){r.next-=k;if(r.next<=0){r.step++;r.i=(r.i+1)%ITEMS.length;r.next=3+r.step*r.step*.09}}
   else{r.done+=k;if(r.done>55){
-    const it=ITEMS[r.res];
-    if(r.res===0){shieldT=240;say('🛡️ 보호막 4초!')}
-    else if(r.res===1){shoeN=3;say('👟 슈퍼점프 신발 3번!')}
-    else say('💨 꽝! 다음 보스에서 다시 도전');
     roul=null;regen=true;state='play';last=0;
     plats=plats.filter(p=>p.t==='f');
+    if(r.res===0){shieldT=240;say('🛡️ 보호막 4초!')}
+    else if(r.res===1){shoeN=1;say('👟 슈퍼점프 신발 1번!')}
+    else if(r.res===2){meatN+=10;say('🍖 고기 +10개!');meatCheck()}
+    else say('💨 꽝! 다음 보스에서 다시 도전');
   }}
 }
 function drawRoulette(){
@@ -281,6 +282,11 @@ function warpUp(D){
   portals=[];rockT=120;
 }
 // ---------- cave side-scroller ----------
+function meatCheck(){
+  if(meatN>=MEAT_GOAL&&!caveReady){caveReady=true;placeCave();say('🍖 '+MEAT_GOAL+'개! 위쪽에 동굴이 나타났어요')}
+  if(meatN>=MEAT_BOSS&&!boss){meatToBoss();return true}
+  return false;
+}
 function meatToBoss(){
   meatN=0;caveReady=false;cave=null;
   const D=Math.max(12,(nextBoss-score)*12+12);warpUp(D);flash=24;
