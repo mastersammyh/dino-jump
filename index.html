@@ -819,7 +819,7 @@ try{
   const fs=F.getFirestore(app),uid=cred.user.uid,me=F.doc(fs,'scores',uid);
   const api={uid,
     mine:()=>F.getDoc(me).then(s=>s.exists()?s.data():null),
-    watch:(cb,err)=>F.onSnapshot(F.query(F.collection(fs,'scores'),F.orderBy('best','desc'),F.limit(20)),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),err),
+    watch:(cb,err)=>F.onSnapshot(F.query(F.collection(fs,'scores'),F.orderBy('best','desc'),F.limit(10)),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),err),
     save:(n,b)=>F.setDoc(me,{nick:String(n).slice(0,10),best:Math.floor(b),at:F.serverTimestamp()})};
   window.__lbApi=api;if(window.__lbInit)window.__lbInit(api);
 }catch(e){console.warn('leaderboard',e);if(window.__lbFail)window.__lbFail()}
