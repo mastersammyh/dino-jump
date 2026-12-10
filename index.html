@@ -137,7 +137,7 @@ function step(k){
   for(const p of plats){
     if(p.t==='m'){p.x+=p.vx*k;if(p.x<0||p.x>W-PW){p.vx*=-1;p.x=Math.max(0,Math.min(W-PW,p.x))}}
     if(p.gone){p.fall+=.5*k;p.y+=p.fall*k;continue}
-    if(dino.vy>0&&prevBottom<=p.y+2&&dino.y+dino.h>=p.y&&dino.x+dino.w-8>p.x&&dino.x+8<p.x+PW){
+    if(dino.vy>0&&prevBottom<=p.y+2&&dino.y+dino.h>=p.y&&(p.t==='f'||dino.x+dino.w-8>p.x&&dino.x+8<p.x+PW)){
       if(p.t==='b'){p.gone=true;puff(p.x+PW/2,p.y,'#8a5a32');continue}
       dino.y=p.y-dino.h;
       const sp=p.spring&&dino.x+dino.w/2>p.x+PW/2-14&&dino.x+dino.w/2<p.x+PW/2+14;
@@ -178,6 +178,7 @@ function step(k){
     if(Math.random()<.5*k)parts.push({x:f.x,y:f.y-f.r,vx:(Math.random()-.5),vy:-.6,l:14,c:'#ff4d6d'});
     const cx=Math.max(dino.x+6,Math.min(f.x,dino.x+dino.w-6)),cy=Math.max(dino.y+4,Math.min(f.y,dino.y+dino.h-2));
     if((f.x-cx)**2+(f.y-cy)**2<(f.r-1)**2){puff(f.x,f.y,'#ff4d6d');if(shieldT>0){f.y=H+99;continue}return die()}}
+  if(boss)for(const f of fballs)if(f.y>H-74){puff(f.x,H-72,'#ff7a2f');f.y=H+99}
   fballs=fballs.filter(f=>f.y<H+30&&f.x>-30&&f.x<W+30);
   if(!boss&&score>120){rockT-=k;if(rockT<=0){rockT=Math.max(55,230-score/8)*(.7+Math.random()*.6);
     const x=12+Math.random()*(W-24);rocks.push({x,y:-20,vx:(Math.random()-.5)*1.2,vy:3.2+Math.min(3,score/700)+Math.random(),warn:55,r:7+Math.random()*4,spin:0})}}
@@ -196,7 +197,7 @@ function step(k){
   score=Math.floor(maxH/12);$('sc').textContent=score;
   plats=plats.filter(p=>p.y<H+40);birds=birds.filter(b=>b.y<H+60);
   let top=Math.min(...plats.filter(p=>!p.gone).map(p=>p.y));
-  while(top>-60){top-=gap();addPlat(top)}
+  if(!boss)while(top>-60){top-=gap();addPlat(top)}
   for(const q of parts){q.x+=q.vx*k;q.y+=q.vy*k;q.vy+=.2*k;q.l-=k}
   parts=parts.filter(q=>q.l>0);
   if(dino.y>H+20)die();
@@ -207,7 +208,8 @@ function spawnBoss(){
   const lvl=Math.round(nextBoss/100),kind=BOSSES[(lvl-1)%BOSSES.length],hp=12+lvl*6;
   boss={kind:(lvl-1)%BOSSES.length,x:W/2,y:-70,w:96,h:72,vx:1.5,dirT:60,t:0,fT:70,hp,max:hp,lvl,name:kind[0],c1:kind[1],c2:kind[2],in:false,hit:0};
   rocks=[];portals=[];birds=[];
-  for(const q of plats){if(q.t==='b'&&!q.gone){q.t='n'}}
+  const fy=H-70;plats=[{x:0,y:fy,t:'f',vx:0,w:W}];
+  if(dino.y+dino.h>fy-4){dino.y=fy-dino.h-1;dino.vy=JUMP}
   say('⚠ '+lvl*100+'m 보스: '+kind[0]+'!');
 }
 function killBoss(){
@@ -305,6 +307,12 @@ function sky(){
 }
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
 function plat(p){
+  if(p.t==='f'){const y=p.y;
+    ctx.fillStyle='#5b3a26';ctx.fillRect(0,y+10,W,H-y);
+    ctx.fillStyle='#7a4f33';for(let x=-10;x<W;x+=34){ctx.beginPath();ctx.ellipse(x+((y|0)%7),y+30,12,6,0,0,7);ctx.fill()}
+    ctx.fillStyle='#3f8a3a';rr(0,y,W,14,6);ctx.fill();ctx.fillStyle='#6fd36b';rr(0,y-2,W,9,5);ctx.fill();
+    ctx.fillStyle='#2f8a3a';for(let x=8;x<W;x+=22){ctx.beginPath();ctx.moveTo(x,y+1);ctx.lineTo(x+4,y-7);ctx.lineTo(x+8,y+1);ctx.fill()}
+    return}
   const c=p.t==='m'?['#4aa8ff','#2a6fc0']:p.t==='b'?['#b07a4a','#6e4524']:['#6fd36b','#2f8a3a'];
   ctx.save();if(p.gone){ctx.translate(p.x+PW/2,p.y);ctx.rotate(p.fall*.05);ctx.translate(-p.x-PW/2,-p.y)}
   ctx.fillStyle='rgba(0,0,0,.18)';rr(p.x+2,p.y+4,PW,PH,7);ctx.fill();
