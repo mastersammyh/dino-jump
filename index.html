@@ -497,9 +497,16 @@ function enterPortal(){
 }
 function puff(x,y,c){for(let i=0;i<10;i++)parts.push({x,y,vx:(Math.random()-.5)*4,vy:-Math.random()*3,l:30,c})}
 
-const TAUNTS=['그 점프… 진심이었어? 🤨','중력한테 졌네 🙃','방금 건 연습이지? 그치?','발판이 너를 피했어 👀','할머니 공룡이 더 잘 뛰겠다 🦕','손가락 미끄러진 걸로 해줄게 😏','눈 감고 한 거 아니지?','운석도 너 보고 웃었어 ☄️','공룡 체면이 말이 아니네 🦖','다시 해. 이번엔 진짜로 💪'];
+const TAUNTS=['이게 최선이야? 진짜로? 🤨','중력이 너한테 1승 추가 🙃','발판이 너 피해서 도망갔어 👀','할머니 공룡도 이것보단 높이 뛰어 🦕','손가락이 문제야, 머리가 문제야? 🤔','눈 뜨고 한 거 맞지…?','운석이 너 보고 배꼽 잡았어 ☄️','공룡 가문의 수치다 🦖','튜토리얼부터 다시 해야겠는데? 📖','방금 그거 녹화 안 돼서 다행이다 📹',
+ '익룡이 너 보고 한숨 쉼 🦅','1등은 꿈도 꾸지 마… 아직은 😏','이 실력이면 화석이 먼저 되겠다 🦴','보스가 너 기다리다 잠들었어 😴','고기만 먹고 운동은 안 했구나 🍖','점프 버튼 어디 있는지는 알지? 🙄','랭킹에 이름 올리긴 글렀네 📉','떨어지는 건 1등이네 🥇','멸종도 이것보단 천천히 했어 ☄️','그래도 귀엽긴 했어. 그게 다야 🫠'];
+function nextTaunt(){ // 20개를 다 보기 전에는 같은 멘트가 다시 나오지 않음
+  let bag=[],last=-1;try{const d=JSON.parse(localStorage.getItem('dinoTaunt')||'{}');bag=Array.isArray(d.bag)?d.bag.filter(n=>n>=0&&n<TAUNTS.length):[];last=d.last??-1}catch(e){}
+  if(!bag.length){bag=TAUNTS.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}if(bag[bag.length-1]===last)[bag[0],bag[bag.length-1]]=[bag[bag.length-1],bag[0]]}
+  const n=bag.pop();try{localStorage.setItem('dinoTaunt',JSON.stringify({bag,last:n}))}catch(e){}
+  return TAUNTS[n];
+}
 function die(){
-  state='over';$('taunt').textContent=TAUNTS[Math.floor(Math.random()*TAUNTS.length)];
+  state='over';$('taunt').textContent=nextTaunt();
   if(score>best){best=score;try{localStorage.setItem('dinoJumpBest',best)}catch(e){}}
   $('hb').textContent=best;$('fs').textContent=score;
   $('fb').textContent=score>=best&&score>0?'신기록이에요! 🦖':'최고 기록 '+best+' m';
