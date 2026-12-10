@@ -101,7 +101,7 @@ let best=0;try{best=+localStorage.getItem('dinoJumpBest')||0}catch(e){}
 $('hb').textContent=best;
 
 const G=0.38,JUMP=-11.2,SPRING=-19,PW=62,PH=13;
-const BI=300;let dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
+const BI=300,ARENA_JUMP=-8.3;let dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
 
 function reset(){
   dino={x:W/2-20,y:H-120,w:40,h:42,vx:0,vy:JUMP,face:1,squash:0};
@@ -141,7 +141,7 @@ function step(k){
       if(p.t==='b'){p.gone=true;puff(p.x+PW/2,p.y,'#8a5a32');continue}
       dino.y=p.y-dino.h;
       const sp=p.spring&&dino.x+dino.w/2>p.x+PW/2-14&&dino.x+dino.w/2<p.x+PW/2+14;
-      dino.vy=sp?SPRING:JUMP;dino.squash=1;if(sp){p.sprung=10;puff(p.x+PW/2,p.y,'#ffe066')}
+      dino.vy=sp?SPRING:p.t==='f'?ARENA_JUMP:JUMP;dino.squash=1;if(sp){p.sprung=10;puff(p.x+PW/2,p.y,'#ffe066')}
     }
     if(p.sprung)p.sprung-=k;
   }
