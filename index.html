@@ -68,6 +68,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
     <div class="keys"><span>초록 = 보통</span><span>파랑 = 움직임</span><span>갈색 = 부서짐</span><span>스프링 = 슈퍼점프</span></div>
     <p style="font-size:14px">높이 올라가면 익룡이 나타나요. 위에서 밟으면 OK, 옆에 부딪히면 끝! 하늘에서 떨어지는 운석도 피하세요. 빨간 ! 표시가 뜬 자리로 떨어져요.</p>
     <p style="font-size:14px">보라색 ? 포탈에 들어가면 순간이동, 무적, 좌우 반대 함정 중 하나가 랜덤으로 걸려요!</p>
+    <p style="font-size:14px">100m마다 보스 등장! 총알은 자동으로 나가요. 보스의 불덩이를 피하면서 맞혀서 쓰러뜨리세요.</p>
     <label class="nick">내 이름 <input id="nk1" maxlength="10" placeholder="닉네임" autocomplete="off"></label>
     <button class="btn" id="go">시작!</button>
   </div>
@@ -92,18 +93,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const W=360;let H=640,scale=1;
-function resize(){const r=cv.getBoundingClientRect();scale=r.width/W;H=r.height/scale;const d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(scale*d,0,0,scale*d,0,0)}
+let hpTop=60;
+function resize(){const r=cv.getBoundingClientRect();const hd=document.getElementById('hud');scale=r.width/W;H=r.height/scale;const d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(scale*d,0,0,scale*d,0,0);if(hd)hpTop=(hd.offsetTop+hd.offsetHeight)/scale+8}
 const ro=new ResizeObserver(resize);ro.observe(cv);resize();
 
 let best=0;try{best=+localStorage.getItem('dinoJumpBest')||0}catch(e){}
 $('hb').textContent=best;
 
 const G=0.38,JUMP=-11.2,SPRING=-19,PW=62,PH=13;
-let portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
+let boss=null,nextBoss=100,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
 
 function reset(){
   dino={x:W/2-20,y:H-120,w:40,h:42,vx:0,vy:JUMP,face:1,squash:0};
-  plats=[];birds=[];parts=[];rocks=[];rockT=120;portals=[];shieldT=0;revT=0;flash=0;toastT=0;camY=0;maxH=0;score=0;
+  plats=[];birds=[];parts=[];rocks=[];rockT=120;boss=null;nextBoss=100;bullets=[];fballs=[];fireT=0;portals=[];shieldT=0;revT=0;flash=0;toastT=0;camY=0;maxH=0;score=0;
   plats.push({x:W/2-PW/2,y:H-60,t:'n',vx:0});
   let y=H-60;while(y>-H){y-=gap();addPlat(y)}
 }
@@ -152,7 +154,31 @@ function step(k){
       else{dino.vy=Math.max(dino.vy,4);return die()}
     }
   }
-  if(score>120){rockT-=k;if(rockT<=0){rockT=Math.max(55,230-score/8)*(.7+Math.random()*.6);
+  // ---- auto bullets ----
+  fireT-=k;if(fireT<=0){fireT=boss?9:13;bullets.push({x:dino.x+dino.w/2+dino.face*8,y:dino.y+2})}
+  for(const u of bullets){u.y-=10*k;
+    for(const b of birds)if(!b.dead&&u.x>b.x&&u.x<b.x+44&&u.y>b.y&&u.y<b.y+26){b.dead=true;u.y=-99;puff(b.x+22,b.y+10,'#c98bd6')}
+    for(const m of rocks)if(m.warn<=0&&(u.x-m.x)**2+(u.y-m.y)**2<(m.r+4)**2){m.y=H+99;u.y=-99;puff(m.x,m.y,'#ff7a2f')}
+    if(boss&&boss.in&&Math.abs(u.x-boss.x)<boss.w/2&&Math.abs(u.y-boss.y)<boss.h/2){u.y=-99;boss.hp--;boss.hit=5;
+      if(boss.hp<=0){killBoss();break}}}
+  bullets=bullets.filter(u=>u.y>-20);
+  // ---- boss ----
+  if(!boss&&score>=nextBoss)spawnBoss();
+  if(boss){const b=boss;b.t+=k;if(b.hit>0)b.hit-=k;
+    const ty=hpTop+62;if(!b.in){b.y+=(ty-b.y)*.05*k;if(Math.abs(ty-b.y)<3)b.in=true}else b.y=ty+Math.sin(b.t*.05)*8;
+    b.dirT-=k;if(b.dirT<=0){b.vx=(Math.random()<.5?-1:1)*(1.2+Math.random()*(1.6+b.lvl*.35));b.dirT=35+Math.random()*90}
+    b.x+=b.vx*k;if(b.x<b.w/2){b.x=b.w/2;b.vx=Math.abs(b.vx)}if(b.x>W-b.w/2){b.x=W-b.w/2;b.vx=-Math.abs(b.vx)}
+    if(b.in){b.fT-=k;if(b.fT<=0){b.fT=Math.max(32,95-b.lvl*9)*(.7+Math.random()*.6);
+      const tx=dino.x+dino.w/2;fballs.push({x:b.x,y:b.y+b.h/2-6,vx:Math.max(-2.5,Math.min(2.5,(tx-b.x)/80)),vy:3.2+Math.min(2,b.lvl*.25),r:8});
+      if(b.lvl>=3&&Math.random()<.4)fballs.push({x:b.x,y:b.y+b.h/2-6,vx:(Math.random()-.5)*3,vy:3,r:7})}}
+    if(Math.abs(dino.x+dino.w/2-b.x)<b.w/2-6&&Math.abs(dino.y+dino.h/2-b.y)<b.h/2){if(shieldT>0){dino.vy=4}else return die()}
+  }
+  for(const f of fballs){f.x+=f.vx*k;f.y+=f.vy*k;
+    if(Math.random()<.5*k)parts.push({x:f.x,y:f.y-f.r,vx:(Math.random()-.5),vy:-.6,l:14,c:'#ff4d6d'});
+    const cx=Math.max(dino.x+6,Math.min(f.x,dino.x+dino.w-6)),cy=Math.max(dino.y+4,Math.min(f.y,dino.y+dino.h-2));
+    if((f.x-cx)**2+(f.y-cy)**2<(f.r-1)**2){puff(f.x,f.y,'#ff4d6d');if(shieldT>0){f.y=H+99;continue}return die()}}
+  fballs=fballs.filter(f=>f.y<H+30&&f.x>-30&&f.x<W+30);
+  if(!boss&&score>120){rockT-=k;if(rockT<=0){rockT=Math.max(55,230-score/8)*(.7+Math.random()*.6);
     const x=12+Math.random()*(W-24);rocks.push({x,y:-20,vx:(Math.random()-.5)*1.2,vy:3.2+Math.min(3,score/700)+Math.random(),warn:55,r:7+Math.random()*4,spin:0})}}
   for(const m of rocks){
     if(m.warn>0){m.warn-=k;continue}
@@ -164,7 +190,7 @@ function step(k){
   rocks=rocks.filter(m=>m.y<H+30);
   const line=H*.42;
   if(dino.y<line){const d=line-dino.y;dino.y=line;camY+=d;maxH+=d;
-    for(const p of plats)p.y+=d;for(const b of birds)b.y+=d;for(const m of rocks)if(m.warn<=0)m.y+=d*.5;for(const q of portals)q.y+=d;for(const q of parts)q.y+=d}
+    for(const p of plats)p.y+=d;for(const b of birds)b.y+=d;for(const m of rocks)if(m.warn<=0)m.y+=d*.5;for(const q of portals)q.y+=d;for(const q of parts)q.y+=d;for(const u of bullets)u.y+=d;for(const f of fballs)f.y+=d*.4}
   score=Math.floor(maxH/12);$('sc').textContent=score;
   plats=plats.filter(p=>p.y<H+40);birds=birds.filter(b=>b.y<H+60);
   let top=Math.min(...plats.filter(p=>!p.gone).map(p=>p.y));
@@ -174,12 +200,25 @@ function step(k){
   if(dino.y>H+20)die();
 }
 function say(t){toast=t;toastT=100}
+const BOSSES=[['티라노 대왕','#d6455d','#8e1f35'],['화산 거북','#e0793a','#8a3d12'],['번개 익룡왕','#7b6cff','#3a2b9e'],['얼음 매머드','#4fc3e8','#1b6f8f'],['그림자 렉스','#4a4a5e','#1a1a24']];
+function spawnBoss(){
+  const lvl=Math.round(nextBoss/100),kind=BOSSES[(lvl-1)%BOSSES.length],hp=12+lvl*6;
+  boss={x:W/2,y:-70,w:96,h:72,vx:1.5,dirT:60,t:0,fT:70,hp,max:hp,lvl,name:kind[0],c1:kind[1],c2:kind[2],in:false,hit:0};
+  rocks=[];say('⚠ '+lvl*100+'m 보스: '+kind[0]+'!');
+}
+function killBoss(){
+  const b=boss;for(let i=0;i<4;i++){puff(b.x+(Math.random()-.5)*b.w,b.y+(Math.random()-.5)*b.h,i%2?'#ffd23f':b.c1)}
+  flash=18;boss=null;fballs=[];
+  nextBoss=(Math.floor(score/100)+1)*100;
+  dino.vy=SPRING;shieldT=Math.max(shieldT,120);
+  say('보스 격파! 🏆 '+b.name);
+}
 function enterPortal(){
   const r=Math.random();flash=24;
   if(r<.5){
     const D=Math.round(H*(1+Math.random()*2.5));
     maxH+=D;camY+=D;score=Math.floor(maxH/12);
-    plats=[];birds=[];rocks=[];portals=[];
+    plats=[];birds=[];rocks=[];portals=[];fballs=[];bullets=[];
     dino.y=H*.62;dino.vy=JUMP;dino.squash=1;
     plats.push({x:Math.max(0,Math.min(W-PW,dino.x+dino.w/2-PW/2)),y:dino.y+dino.h+2,t:'n',vx:0});
     let y=plats[0].y;while(y>-H){y-=gap();addPlat(y)}
@@ -334,6 +373,39 @@ function drawRock(m){
   ctx.fillStyle='#3a2b20';ctx.beginPath();ctx.arc(m.r*.3,m.r*.25,m.r*.2,0,7);ctx.fill();
   ctx.restore();
 }
+function drawBoss(b){
+  ctx.save();ctx.translate(b.x,b.y);const f=Math.sin(b.t*.18)*14;
+  // wings
+  ctx.fillStyle=b.c2;for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(s*22,-10);ctx.quadraticCurveTo(s*70,-40-f,s*78,-4+f*.4);ctx.lineTo(s*58,4);ctx.lineTo(s*48,-4);ctx.lineTo(s*36,8);ctx.closePath();ctx.fill()}
+  // body
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(0,34,34,6,0,0,7);ctx.fill();
+  ctx.fillStyle=b.c1;ctx.beginPath();ctx.ellipse(0,2,38,32,0,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.ellipse(-10,-12,18,9,-.4,0,7);ctx.fill();
+  // horns + crown spikes
+  ctx.fillStyle='#fff1c9';for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(s*20,-24);ctx.lineTo(s*34,-46);ctx.lineTo(s*30,-20);ctx.fill()}
+  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(-14,-28);ctx.lineTo(-10,-40);ctx.lineTo(-4,-30);ctx.lineTo(0,-44);ctx.lineTo(4,-30);ctx.lineTo(10,-40);ctx.lineTo(14,-28);ctx.fill();
+  // eyes
+  for(const s of [-1,1]){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(s*13,-6,8,7,0,0,7);ctx.fill();
+    ctx.fillStyle='#e8162e';ctx.beginPath();ctx.arc(s*13+(dino.x+20-b.x>0?2:-2),-5,3.6,0,7);ctx.fill();
+    ctx.strokeStyle='#1a0a10';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(s*4,-16);ctx.lineTo(s*22,-12);ctx.stroke()}
+  // mouth + teeth
+  ctx.fillStyle='#2a0a12';ctx.beginPath();ctx.ellipse(0,14,18,8+Math.abs(Math.sin(b.t*.1))*4,0,0,7);ctx.fill();
+  ctx.fillStyle='#fff';for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*7-3,7);ctx.lineTo(i*7,13);ctx.lineTo(i*7+3,7);ctx.fill()}
+  if(b.hit>0){ctx.globalAlpha=.55;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,2,38,32,0,0,7);ctx.fill();ctx.globalAlpha=1}
+  ctx.restore();
+  // HP bar
+  const bw=Math.min(260,W-40),bx=(W-bw)/2,by=hpTop;
+  ctx.fillStyle='rgba(10,10,20,.55)';rr(bx-4,by-4,bw+8,22,8);ctx.fill();
+  ctx.fillStyle='#3a1020';rr(bx,by,bw,14,6);ctx.fill();
+  ctx.fillStyle=b.hp/b.max>.3?'#ff4d6d':'#ffd23f';rr(bx,by,Math.max(4,bw*b.hp/b.max),14,6);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='12px Jua, sans-serif';ctx.textAlign='center';ctx.fillText(b.name+' Lv.'+b.lvl,W/2,by+11);
+}
+function drawShots(){
+  for(const u of bullets){ctx.fillStyle='rgba(255,230,100,.35)';ctx.beginPath();ctx.arc(u.x,u.y,5,0,7);ctx.fill();
+    ctx.fillStyle='#fff6b0';rr(u.x-2,u.y-6,4,10,2);ctx.fill()}
+  for(const f of fballs){const g=ctx.createRadialGradient(f.x,f.y,1,f.x,f.y,f.r);g.addColorStop(0,'#fff3c4');g.addColorStop(.5,'#ff6b3d');g.addColorStop(1,'rgba(200,20,60,.2)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill()}
+}
 function draw(){
   sky();
   for(const p of plats)plat(p);
@@ -341,7 +413,9 @@ function draw(){
   for(const q of portals)drawPortal(q);
   for(const m of rocks)drawRock(m);
   for(const q of parts){ctx.globalAlpha=q.l/30;ctx.fillStyle=q.c;ctx.fillRect(q.x,q.y,4,4)}ctx.globalAlpha=1;
+  drawShots();
   drawDino();
+  if(boss)drawBoss(boss);
   if(shieldT>0&&(shieldT>90||Math.floor(shieldT/6)%2)){
     ctx.strokeStyle='rgba(120,230,255,.9)';ctx.fillStyle='rgba(120,230,255,.18)';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(dino.x+dino.w/2,dino.y+dino.h/2-2,32,0,7);ctx.fill();ctx.stroke()}
