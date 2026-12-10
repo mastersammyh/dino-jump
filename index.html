@@ -30,7 +30,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
 </head>
 <body>
 <style>
-#wrap{position:relative;height:100dvh;max-width:480px;margin:0 auto;overflow:hidden;box-shadow:0 0 0 6px #14281c,0 0 40px #0008}
+#wrap{position:relative;height:calc(100dvh - env(safe-area-inset-bottom,0px));max-width:480px;margin:0 auto;overflow:hidden;box-shadow:0 0 0 6px #14281c,0 0 40px #0008}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hud{position:absolute;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;font-size:22px;text-shadow:0 2px 0 #0006}
 #hud small{font-size:14px;opacity:.85}
@@ -68,7 +68,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
     <div class="keys"><span>초록 = 보통</span><span>파랑 = 움직임</span><span>갈색 = 부서짐</span><span>스프링 = 슈퍼점프</span></div>
     <p style="font-size:14px">높이 올라가면 익룡이 나타나요. 위에서 밟으면 OK, 옆에 부딪히면 끝! 하늘에서 떨어지는 운석도 피하세요. 빨간 ! 표시가 뜬 자리로 떨어져요.</p>
     <p style="font-size:14px">보라색 ? 포탈에 들어가면 순간이동, 무적, 좌우 반대 함정 중 하나가 랜덤으로 걸려요!</p>
-    <p style="font-size:14px">300m마다 보스 등장! 보스가 나오면 총알이 자동으로 나가요. 보스의 불덩이를 피하면서 맞혀서 쓰러뜨리세요.</p>
+    <p style="font-size:14px">🍖 고기 40개면 동굴이 열리고, 80개면 보스에게 바로 가요. 동굴에서 가시·구덩이·박쥐를 피해 끝까지 달리면 +300m! 300m마다 보스 등장! 보스가 나오면 총알이 자동으로 나가요. 보스의 불덩이를 피하면서 맞혀서 쓰러뜨리세요.</p>
     <label class="nick">내 이름 <input id="nk1" maxlength="10" placeholder="닉네임" autocomplete="off"></label>
     <button class="btn" id="go">시작!</button>
   </div>
@@ -101,11 +101,12 @@ let best=0;try{best=+localStorage.getItem('dinoJumpBest')||0}catch(e){}
 $('hb').textContent=best;
 
 const G=0.38,JUMP=-11.2,SPRING=-19,PW=62,PH=13;
-const BI=300,ARENA_JUMP=-8.3,SHOE_JUMP=-15.5;let regen=false,shoeT=0,warnT=0,roul=null,dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
+const BI=300,ARENA_JUMP=-8.3,SHOE_JUMP=-15.5;const MEAT_GOAL=40,MEAT_BOSS=80;let meat=[],meatN=0,caveReady=false,cave=null,mode='up',cv2=null,trans=null,regen=false,shoeN=0,warnT=0,roul=null,dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
 
 function reset(){
   dino={x:W/2-20,y:H-120,w:40,h:42,vx:0,vy:JUMP,face:1,squash:0};
-  plats=[];birds=[];parts=[];rocks=[];rockT=120;boss=null;nextBoss=BI;bullets=[];dmg=[];shoeT=0;warnT=0;roul=null;regen=false;fballs=[];fireT=0;portals=[];shieldT=0;revT=0;flash=0;toastT=0;camY=0;maxH=0;score=0;
+  meat=[];meatN=0;caveReady=false;cave=null;mode='up';cv2=null;trans=null;
+  plats=[];birds=[];parts=[];rocks=[];rockT=120;boss=null;nextBoss=BI;bullets=[];dmg=[];shoeN=0;warnT=0;roul=null;regen=false;fballs=[];fireT=0;portals=[];shieldT=0;revT=0;flash=0;toastT=0;camY=0;maxH=0;score=0;
   plats.push({x:W/2-PW/2,y:H-60,t:'n',vx:0});
   let y=H-60;while(y>-H){y-=gap();addPlat(y)}
 }
@@ -116,6 +117,9 @@ function addPlat(y){
   else if(s>80&&r>1-Math.min(.22,.05+s/5000))t='b';
   const p={al:regen?0:1,x:Math.random()*(W-PW),y,t,vx:t==='m'?(Math.random()<.5?-1:1)*(1+Math.min(2,s/800)):0,spring:t==='n'&&Math.random()<.08,gone:false,fall:0};
   plats.push(p);
+  if(!boss&&caveReady&&!cave&&score>20){p.t='n';p.vx=0;p.spring=false;p.x=Math.max(30,Math.min(W-PW-30,p.x));cave={p,x:p.x+PW/2,y:p.y,a:0};return}
+  if(!boss&&Math.random()<.2){const n=2+Math.floor(Math.random()*2),cx=Math.max(12+(n-1)*10,Math.min(W-12-(n-1)*10,p.x+PW/2));
+    for(let i=0;i<n;i++)meat.push({x:cx+(i-(n-1)/2)*20,y:p.y-26-Math.sin(i/(n-1)*Math.PI)*16,b:Math.random()*6})}
   if(t==='b'){let x=Math.random()*(W-PW);if(Math.abs(x-p.x)<PW+10)x=(p.x+W/2)%(W-PW);plats.push({x,y:y-14,t:'n',vx:0,spring:false,al:regen?0:1})}
   if(s>40&&Math.random()<.035&&!portals.some(q=>Math.abs(q.y-y)<300))portals.push({x:24+Math.random()*(W-48),y:y-48,a:0});
   if(s>300&&Math.random()<Math.min(.05,s/40000))birds.push({x:Math.random()<.5?-50:W+10,y:y-30,vx:(1.4+Math.random())*(Math.random()<.5?1:-1),flap:0,dead:false});
@@ -123,9 +127,17 @@ function addPlat(y){
 
 function step(k){
   const inp=revT>0?-input:input;
+  {const dx=dino.x+dino.w/2,dy=dino.y+dino.h/2;
+   for(const m of meat)if(!m.got&&(m.x-dx)**2+(m.y-dy)**2<26**2){m.got=true;meatN++;parts.push({x:m.x,y:m.y,vx:0,vy:-1,l:20,c:'#ffb36b'});
+     if(meatN>=MEAT_GOAL&&!caveReady){caveReady=true;placeCave();say('🍖 '+MEAT_GOAL+'개! 위쪽에 동굴이 나타났어요')}}
+   if(meatN>=MEAT_BOSS&&!boss){meatToBoss();return}
+   meat=meat.filter(m=>!m.got&&m.y<H+30);
+   if(cave){cave.x=cave.p.x+PW/2;cave.y=cave.p.y;cave.a+=.06*k;
+     if(Math.abs(dx-cave.x)<26&&dino.y+dino.h>cave.y-48&&dino.y+dino.h<cave.y+6&&!boss){enterCave();return}
+     if(cave.y>H+60)cave=null}}
   dino.vx+=(inp*5.6-dino.vx)*Math.min(1,.18*k);
   if(inp)dino.face=inp;
-  if(shieldT>0)shieldT-=k;if(shoeT>0)shoeT-=k;if(warnT>0)warnT-=k;
+  if(shieldT>0)shieldT-=k;if(warnT>0)warnT-=k;
   for(const q of plats)if(q.al<1)q.al=Math.min(1,q.al+.035*k);if(revT>0)revT-=k;if(flash>0)flash-=k;if(toastT>0)toastT-=k;
   for(const q of portals){q.a+=.08*k;if(boss)continue;
     if(!q.used&&(dino.x+dino.w/2-q.x)**2+(dino.y+dino.h/2-q.y)**2<26**2){q.used=true;enterPortal();break}}
@@ -137,14 +149,14 @@ function step(k){
   dino.squash*=Math.pow(.85,k);
   for(const p of plats){
     if(p.t==='f'){if(boss&&p.y>p.ty)p.y=Math.max(p.ty,p.y-(p.y-p.ty)*.1*k-1.5*k);
-      if(dino.y+dino.h>p.y&&dino.y+dino.h<p.y+60){dino.y=p.y-dino.h;dino.vy=boss?ARENA_JUMP:JUMP;dino.squash=1;continue}}
+      if(dino.y+dino.h>p.y&&dino.y+dino.h<p.y+60){dino.y=p.y-dino.h;dino.vy=boss?arenaJump():JUMP;dino.squash=1;continue}}
     if(p.t==='m'){p.x+=p.vx*k;if(p.x<0||p.x>W-PW){p.vx*=-1;p.x=Math.max(0,Math.min(W-PW,p.x))}}
     if(p.gone){p.fall+=.5*k;p.y+=p.fall*k;continue}
     if(dino.vy>0&&prevBottom<=p.y+2&&dino.y+dino.h>=p.y&&(p.t==='f'||dino.x+dino.w-3>p.x&&dino.x+3<p.x+PW)){
       if(p.t==='b'){p.gone=true;puff(p.x+PW/2,p.y,'#8a5a32');continue}
       dino.y=p.y-dino.h;
       const sp=p.spring&&dino.x+dino.w/2>p.x+PW/2-14&&dino.x+dino.w/2<p.x+PW/2+14;
-      dino.vy=sp?SPRING:shoeT>0?SHOE_JUMP:(p.t==='f'&&boss)?ARENA_JUMP:JUMP;dino.squash=1;if(shoeT>0&&!sp)puff(dino.x+dino.w/2,dino.y+dino.h,'#ff5d8f');if(sp){p.sprung=10;puff(p.x+PW/2,p.y,'#ffe066')}
+      const sh=shoeN>0&&!sp&&!(p.t==='f'&&boss);dino.vy=sp?SPRING:sh?SHOE_JUMP:(p.t==='f'&&boss)?arenaJump():JUMP;dino.squash=1;if(sh){shoeN--;puff(dino.x+dino.w/2,dino.y+dino.h,'#ff5d8f');if(!shoeN)say('👟 신발 다 썼어요')}if(sp){p.sprung=10;puff(p.x+PW/2,p.y,'#ffe066')}
     }
     if(p.sprung)p.sprung-=k;
   }
@@ -162,30 +174,33 @@ function step(k){
   for(const u of bullets){u.y-=6.5*k;
     for(const b of birds)if(!b.dead&&u.x>b.x&&u.x<b.x+44&&u.y>b.y&&u.y<b.y+26){b.dead=true;u.y=-99;puff(b.x+22,b.y+10,'#c98bd6')}
     for(const m of rocks)if(m.warn<=0&&(u.x-m.x)**2+(u.y-m.y)**2<(m.r+4)**2){m.y=H+99;u.y=-99;puff(m.x,m.y,'#ff7a2f')}
-    if(boss&&boss.in&&!boss.dying&&Math.abs(u.x-boss.x)<boss.w/2&&Math.abs(u.y-boss.y)<boss.h/2){u.y=-99;boss.hp--;boss.hit=5;dmg.push({x:u.x+(Math.random()-.5)*16,y:boss.y-boss.h/2-28,l:30});
+    if(boss&&boss.in&&!boss.dying&&Math.abs(u.x-boss.x)<boss.w/2&&Math.abs(u.y-boss.y)<boss.h/2){u.y=-99;boss.hp--;boss.hit=5;dmg.push({x:u.x+(Math.random()-.5)*16,y:boss.y+6,l:30});
       if(boss.hp<=0){killBoss();break}}}
   bullets=bullets.filter(u=>u.y>-20);
   for(const d of dmg){d.y-=.6*k;d.l-=k}dmg=dmg.filter(d=>d.l>0);
   // ---- boss ----
   if(!boss&&score>=nextBoss)spawnBoss();
   if(boss){const b=boss;b.t+=k;if(b.hit>0)b.hit-=k;
-    const ty=hpTop+96;if(b.dying>0){b.dying-=k;b.y+=(1+(40-b.dying)*.25)*k;b.rot=(b.rot||0)+.12*k;
+    const ty=hpTop+80;if(b.dying>0){b.dying-=k;b.y+=(1+(40-b.dying)*.25)*k;b.rot=(b.rot||0)+.12*k;
       if(Math.random()<.5)puff(b.x+(Math.random()-.5)*b.w,b.y+(Math.random()-.5)*b.h,Math.random()<.5?'#ffd23f':b.c1);
       if(b.dying<=0){boss=null;startRoulette()}}
     else if(warnT>0){}
     else if(!b.in){b.y+=(ty-b.y)*.05*k;if(Math.abs(ty-b.y)<3)b.in=true}else b.y=ty+Math.sin(b.t*.05)*8;
     if(boss&&!b.dying){b.dirT-=k;if(b.dirT<=0){b.vx=(Math.random()<.5?-1:1)*(1.2+Math.random()*(1.6+b.lvl*.35));b.dirT=35+Math.random()*90}
     b.x+=b.vx*k;if(b.x<b.w/2){b.x=b.w/2;b.vx=Math.abs(b.vx)}if(b.x>W-b.w/2){b.x=W-b.w/2;b.vx=-Math.abs(b.vx)}
-    if(b.in){b.fT-=k;if(b.fT<=0){b.fT=Math.max(32,95-b.lvl*9)*(.7+Math.random()*.6);
-      const tx=dino.x+dino.w/2;fballs.push({x:b.x,y:b.y+b.h/2-6,vx:Math.max(-2.5,Math.min(2.5,(tx-b.x)/80)),vy:3.2+Math.min(2,b.lvl*.25),r:8});
-      if(b.lvl>=3&&Math.random()<.4)fballs.push({x:b.x,y:b.y+b.h/2-6,vx:(Math.random()-.5)*3,vy:3,r:7})}}
+    if(b.in){b.fT-=k;if(b.fT<=0)bossFire(b)}
     if(Math.abs(dino.x+dino.w/2-b.x)<b.w/2-6&&Math.abs(dino.y+dino.h/2-b.y)<b.h/2){if(shieldT>0){dino.vy=4}else return die()}}
   }
-  for(const f of fballs){f.x+=f.vx*k;f.y+=f.vy*k;
-    if(Math.random()<.5*k)parts.push({x:f.x,y:f.y-f.r,vx:(Math.random()-.5),vy:-.6,l:14,c:'#ff4d6d'});
+  for(const f of fballs){
+    if(f.k==='bolt'){if(f.warn>0){f.warn-=k;continue}f.life-=k;if(f.life<=0){f.y=H+99;continue}
+      if(Math.abs(dino.x+dino.w/2-f.x)<16&&shieldT<=0)return die();continue}
+    if(f.g)f.vy+=f.g*k;
+    if(f.home){f.vx+=Math.sign(dino.x+dino.w/2-f.x)*.045*k;f.vx=Math.max(-2.2,Math.min(2.2,f.vx))}
+    f.x+=f.vx*k;f.y+=f.vy*k;if(f.k==='lava'&&(f.x<8||f.x>W-8)){f.vx*=-1;f.x=Math.max(8,Math.min(W-8,f.x))}
+    if(Math.random()<.45*k)parts.push({x:f.x,y:f.y-f.r,vx:(Math.random()-.5),vy:-.6,l:14,c:SHOTC[f.k]||'#ff4d6d'});
     const cx=Math.max(dino.x+6,Math.min(f.x,dino.x+dino.w-6)),cy=Math.max(dino.y+4,Math.min(f.y,dino.y+dino.h-2));
     if((f.x-cx)**2+(f.y-cy)**2<(f.r-1)**2){puff(f.x,f.y,'#ff4d6d');if(shieldT>0){f.y=H+99;continue}return die()}}
-  if(boss)for(const f of fballs)if(f.y>H-74){puff(f.x,H-72,'#ff7a2f');f.y=H+99}
+  if(boss)for(const f of fballs)if(f.k!=='bolt'&&f.y>H-74){puff(f.x,H-72,SHOTC[f.k]||'#ff7a2f');f.y=H+99}
   fballs=fballs.filter(f=>f.y<H+30&&f.x>-30&&f.x<W+30);
   if(!boss&&score>120){rockT-=k;if(rockT<=0){rockT=Math.max(55,230-score/8)*(.7+Math.random()*.6);
     const x=12+Math.random()*(W-24);rocks.push({x,y:-20,vx:(Math.random()-.5)*1.2,vy:3.2+Math.min(3,score/700)+Math.random(),warn:55,r:7+Math.random()*4,spin:0})}}
@@ -198,9 +213,9 @@ function step(k){
   }
   rocks=rocks.filter(m=>m.y<H+30);
   const line=H*.42;
-  if(boss){const ceil=hpTop+96+58;if(dino.y<ceil){dino.y=ceil;if(dino.vy<0)dino.vy=1}}
+  if(boss){const ceil=hpTop+80+36+110;if(dino.y<ceil){dino.y=ceil;if(dino.vy<0)dino.vy=1}}
   else if(dino.y<line){const d=line-dino.y;dino.y=line;camY+=d;maxH+=d;
-    for(const p of plats)p.y+=d;for(const b of birds)b.y+=d;for(const m of rocks)if(m.warn<=0)m.y+=d*.5;for(const q of portals)q.y+=d;for(const q of parts)q.y+=d;for(const u of bullets)u.y+=d;for(const f of fballs)f.y+=d*.4}
+    for(const p of plats)p.y+=d;for(const b of birds)b.y+=d;for(const m of rocks)if(m.warn<=0)m.y+=d*.5;for(const q of portals)q.y+=d;for(const m of meat)m.y+=d;for(const q of parts)q.y+=d;for(const u of bullets)u.y+=d;for(const f of fballs)f.y+=d*.4}
   score=Math.floor(maxH/12);$('sc').textContent=score;
   plats=plats.filter(p=>p.t==='f'?p.y<H+200:p.y<H+40);birds=birds.filter(b=>b.y<H+60);
   let top=Math.min(...plats.filter(p=>!p.gone).map(p=>p.y));
@@ -208,7 +223,7 @@ function step(k){
   for(const q of parts){q.x+=q.vx*k;q.y+=q.vy*k;q.vy+=.2*k;q.l-=k}
   parts=parts.filter(q=>q.l>0);
   const fl=boss&&plats.find(p=>p.t==='f');
-  if(fl&&dino.y+dino.h>fl.y){dino.y=fl.y-dino.h;dino.vy=ARENA_JUMP}
+  if(fl&&dino.y+dino.h>fl.y){dino.y=fl.y-dino.h;dino.vy=arenaJump()}
   if(dino.y>H+20)die();
 }
 function say(t){toast=t;toastT=100}
@@ -216,7 +231,7 @@ const BOSSES=[['티라노 대왕','#c0503a','#6e2418'],['화산 거북','#5f8a3a
 function spawnBoss(){
   const lvl=Math.max(1,Math.round(nextBoss/BI)),kind=BOSSES[(lvl-1)%BOSSES.length],hp=12+lvl*6;
   boss={kind:(lvl-1)%BOSSES.length,x:W/2,y:-70,w:96,h:72,vx:1.5,dirT:60,t:0,fT:70,hp,max:hp,lvl,name:kind[0],c1:kind[1],c2:kind[2],in:false,hit:0};
-  rocks=[];portals=[];birds=[];
+  rocks=[];portals=[];birds=[];meat=[];cave=null;
   for(const q of plats)if(!q.gone){q.gone=true;q.fall=Math.random()*2}
   plats.push({x:0,y:H+30,ty:H-70,t:'f',vx:0,w:W});
   warnT=110;flash=10;
@@ -227,7 +242,7 @@ function killBoss(){
   nextBoss=(Math.floor(score/BI)+1)*BI;
   say('보스 격파! 🏆 '+b.name);
 }
-const ITEMS=[{n:'보호막',ic:'🛡️',c:'#5ee0ff',d:'4초 동안 무적'},{n:'슈퍼점프 신발',ic:'👟',c:'#ff5d8f',d:'2초 동안 높이 점프'},{n:'꽝',ic:'💨',c:'#9aa0a6',d:'다음 기회에!'}];
+const ITEMS=[{n:'보호막',ic:'🛡️',c:'#5ee0ff',d:'4초 동안 무적'},{n:'슈퍼점프 신발',ic:'👟',c:'#ff5d8f',d:'다음 점프 3번이 높이 점프'},{n:'꽝',ic:'💨',c:'#9aa0a6',d:'다음 기회에!'}];
 function startRoulette(){
   const q=Math.random(),res=q<.45?0:q<.9?1:2,total=15+res; // 보호막 45% · 신발 45% · 꽝 10%
   roul={i:0,res,total,step:0,next:4,t:0,done:0};state='item';
@@ -238,7 +253,7 @@ function rouletteStep(k){
   else{r.done+=k;if(r.done>55){
     const it=ITEMS[r.res];
     if(r.res===0){shieldT=240;say('🛡️ 보호막 4초!')}
-    else if(r.res===1){shoeT=120;say('👟 슈퍼점프 신발 2초!')}
+    else if(r.res===1){shoeN=3;say('👟 슈퍼점프 신발 3번!')}
     else say('💨 꽝! 다음 보스에서 다시 도전');
     roul=null;regen=true;state='play';last=0;
     plats=plats.filter(p=>p.t==='f');
@@ -256,17 +271,189 @@ function drawRoulette(){
   if(fin){ctx.font='14px Jua, sans-serif';ctx.fillStyle='#7a4a2a';ctx.fillText(it.d,W/2,by+180)}
   for(const s of [-1,1]){ctx.fillStyle='#ff7a2f';ctx.beginPath();ctx.moveTo(W/2+s*62,by+92);ctx.lineTo(W/2+s*52,by+84);ctx.lineTo(W/2+s*52,by+100);ctx.fill()}
 }
+function warpUp(D){
+  maxH+=D;camY+=D;score=Math.floor(maxH/12);$('sc').textContent=score;
+  plats=[];birds=[];rocks=[];portals=[];fballs=[];bullets=[];meat=[];
+  if(cave)cave=null;
+  dino.y=H*.62;dino.vy=JUMP;dino.squash=1;
+  plats.push({x:Math.max(0,Math.min(W-PW,dino.x+dino.w/2-PW/2)),y:dino.y+dino.h+2,t:'n',vx:0});
+  let y=plats[0].y;while(y>-H){y-=gap();addPlat(y)}
+  portals=[];rockT=120;
+}
+// ---------- cave side-scroller ----------
+function meatToBoss(){
+  meatN=0;caveReady=false;cave=null;
+  const D=Math.max(12,(nextBoss-score)*12+12);warpUp(D);flash=24;
+  say('🍖 '+MEAT_BOSS+'개! 보스에게 바로 이동!');
+}
+function placeCave(){
+  if(boss||cave)return;
+  const c=plats.filter(q=>!q.gone&&q.t!=='f'&&q.y>hpTop+90&&q.y<dino.y-70).sort((a,b)=>b.y-a.y)[0];
+  if(!c)return;
+  c.t='n';c.vx=0;c.spring=false;c.x=Math.max(30,Math.min(W-PW-30,c.x));cave={p:c,x:c.x+PW/2,y:c.y,a:0};
+  for(let i=0;i<8;i++)parts.push({x:cave.x+(Math.random()-.5)*40,y:cave.y-20,vx:(Math.random()-.5)*2,vy:-Math.random()*2,l:30,c:'#ffd23f'});
+}
+const SHOTC={fire:'#ff4d6d',lava:'#ff8a2a',ice:'#bfe9ff',shadow:'#b06bff'};
+function bossFire(b){
+  const tx=dino.x+dino.w/2,by=b.y+b.h/2-6,L=b.lvl,rnd=()=>.75+Math.random()*.5;b.n=(b.n||0)+1;
+  if(b.kind===0){ // 티라노: 조준 불덩이, 3번째마다 3갈래
+    const vx=Math.max(-2.5,Math.min(2.5,(tx-b.x)/80)),vy=3.2+Math.min(2,L*.25);
+    for(const d of (b.n%3===0?[-1.6,0,1.6]:[0]))fballs.push({k:'fire',x:b.x,y:by,vx:vx+d,vy,r:8});
+    b.fT=Math.max(34,92-L*8)*rnd();
+  }else if(b.kind===1){ // 화산 거북: 화산에서 용암 덩어리를 포물선으로
+    for(let i=0;i<2+(L>=3?1:0);i++)fballs.push({k:'lava',x:b.x,y:b.y-40,vx:(Math.random()-.5)*5,vy:-4-Math.random()*2,g:.14,r:9});
+    b.fT=Math.max(50,110-L*8)*rnd();
+  }else if(b.kind===2){ // 번개 익룡왕: 경고선 뒤 번개 낙뢰
+    fballs.push({k:'bolt',x:tx,y:b.y+b.h/2,warn:48,life:14});
+    if(L>=4)fballs.push({k:'bolt',x:20+Math.random()*(W-40),y:b.y+b.h/2,warn:48,life:14});
+    b.fT=Math.max(55,105-L*7)*rnd();
+  }else if(b.kind===3){ // 얼음 매머드: 고드름 비
+    const n=3+Math.min(3,Math.floor(L/2));
+    for(let i=0;i<n;i++)fballs.push({k:'ice',x:20+Math.random()*(W-40),y:hpTop+30-i*40,vx:0,vy:3+Math.random()*1.2,r:7});
+    b.fT=Math.max(60,120-L*8)*rnd();
+  }else{ // 그림자 렉스: 부채꼴 구슬 / 따라오는 구슬
+    if(b.n%2){const m=5+Math.min(3,L>>1);for(let i=0;i<m;i++){const a=Math.PI*(.15+.7*i/(m-1));fballs.push({k:'shadow',x:b.x,y:by,vx:Math.cos(a)*2.3,vy:Math.sin(a)*2.3,r:7})}}
+    else fballs.push({k:'shadow',x:b.x,y:by,vx:0,vy:2.6,home:1,r:9});
+    b.fT=Math.max(50,100-L*7)*rnd();
+  }
+}
+function arenaJump(){const room=(H-70)-dino.h-(hpTop+80+36);const h=Math.max(40,Math.min(80,room*.28));return -Math.sqrt(2*G*h)}
+function goTrans(color,fn){trans={t:0,sw:false,fn,color};state='trans'}
+function transStep(k){const t=trans;t.t+=k;if(!t.sw&&t.t>=22){t.sw=true;t.fn()}if(t.t>=46){trans=null;state='play';last=0}}
+function enterCave(){
+  meatN=0;caveReady=false;const save={x:dino.x,y:dino.y};cave=null;
+  goTrans('#000',()=>{mode='cave';
+    const gy=Math.round(H*.74),L=4200,obs=[],cm=[];
+    const meatRow=(x0,y,n)=>{for(let i=0;i<n;i++)cm.push({x:x0+i*22,y,b:i})};
+    for(let x=520;x<L-300;){const r=Math.random();
+      if(r<.30){ // 구덩이
+        const w=80+Math.random()*45;obs.push({t:'pit',x,w});if(Math.random()<.5)meatRow(x+w/2-22,gy-95,3);x+=w}
+      else if(r<.50){ // 넓은 구덩이 + 가운데 발판
+        const w=140+Math.random()*30;obs.push({t:'pit',x,w},{t:'plat',x:x+30,w:95,y:gy-55});meatRow(x+45,gy-82,3);x+=w}
+      else if(r<.65){ // 구덩이 두 개 연속 + 사이 발판 계단
+        const w1=70+Math.random()*25,w2=70+Math.random()*25;
+        obs.push({t:'pit',x,w:w1},{t:'plat',x:x+w1-10,w:70,y:gy-70},{t:'pit',x:x+w1+60,w:w2});meatRow(x+w1+4,gy-98,2);x+=w1+60+w2}
+      else if(r<.80){ // 가시밭 위에 벽돌 발판
+        for(let i=0;i<3;i++)obs.push({t:'spike',x:x+i*34,w:26,h:30+Math.random()*10});
+        obs.push({t:'plat',x:x-40,w:170,y:gy-82});meatRow(x+5,gy-108,4);x+=102}
+      else if(r<.92){const h=30+Math.random()*16;obs.push({t:'spike',x,w:26,h});x+=26}
+      else{ // 높은 벽돌 발판(보너스 고기)
+        obs.push({t:'plat',x,w:110,y:gy-90},{t:'plat',x:x+150,w:90,y:gy-150});meatRow(x+165,gy-176,3);x+=240}
+      x+=190+Math.random()*120}
+    cv2={cx:0,L,gy,obs,meat:cm,dy:gy-dino.h,vy:0,jumps:0,t:0,save,run:0,bats:[],batT:150};
+    say('🦖 탭하면 점프! (2단 점프 OK)\n낮은 박쥐는 넘고, 높은 박쥐는 통과');
+  });
+}
+function spawnBat(c,spd){
+  const high=Math.random()<.4,y0=high?c.gy-100:c.gy-30,xb=c.cx+W+30,vb=1.6+Math.random()*1.2;
+  const mx=c.cx+70+spd*(xb-(c.cx+70))/(spd+vb);
+  if(mx>c.L-160||c.obs.some(o=>{const m=o.t==='plat'?60:130;return o.x<mx+m&&o.x+(o.w||26)>mx-m})){c.batT=18;return}
+  c.bats.push({x:xb,y0,y:y0,vb,high,f:Math.random()*20});
+}
+function drawBat(x,y,f,high){
+  const fl=Math.sin(f*.45)*9;ctx.save();ctx.translate(x,y);ctx.scale(1.3,1.3);
+  ctx.fillStyle='rgba(255,120,200,.18)';ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.fill();
+  ctx.fillStyle=high?'#c08ae8':'#9a66d6';ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;
+  for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(s*10,-10-fl,s*22,-4-fl);ctx.lineTo(s*17,2);ctx.lineTo(s*12,-1);ctx.lineTo(s*8,4);ctx.closePath();ctx.fill()}
+  ctx.beginPath();ctx.ellipse(0,1,8,7,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-6,-4);ctx.lineTo(-4,-11);ctx.lineTo(-1,-5);ctx.moveTo(6,-4);ctx.lineTo(4,-11);ctx.lineTo(1,-5);ctx.fill();
+  ctx.fillStyle='#ff3b4a';ctx.beginPath();ctx.arc(-3,0,1.6,0,7);ctx.arc(3,0,1.6,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-2,4);ctx.lineTo(-1,7);ctx.lineTo(0,4);ctx.moveTo(1,4);ctx.lineTo(2,7);ctx.lineTo(3,4);ctx.fill();
+  ctx.restore();
+}
+function caveJump(){const c=cv2;if(!c||state!=='play')return;if(c.jumps<2){c.vy=c.jumps?-9.2:-11;c.jumps++;dino.squash=1;puff(70+dino.w/2,c.dy+dino.h,'#a08a9a')}}
+function overPit(c){const fx=c.cx+70+dino.w/2;return c.obs.some(o=>o.t==='pit'&&fx>o.x+6&&fx<o.x+o.w-6)}
+function caveStep(k){
+  const c=cv2;if(!c)return;c.t+=k;if(toastT>0)toastT-=k;if(flash>0)flash-=k;dino.squash*=Math.pow(.85,k);
+  const spd=Math.min(5.6,4.2+c.t*.002);c.cx+=spd*k;c.run+=spd*k;
+  const pb=c.dy+dino.h;c.vy+=.6*k;c.dy+=c.vy*k;
+  let onPlat=false;
+  if(c.vy>=0)for(const o of c.obs)if(o.t==='plat'&&c.cx+70+dino.w-8>o.x&&c.cx+70+8<o.x+o.w&&pb<=o.y+1&&c.dy+dino.h>=o.y){c.dy=o.y-dino.h;c.vy=0;c.jumps=0;onPlat=true;break}
+  if(!onPlat&&!overPit(c)&&c.dy+dino.h>=c.gy&&pb<=c.gy+1){c.dy=c.gy-dino.h;c.vy=0;c.jumps=0}
+  const x0=c.cx+70+8,x1=c.cx+70+dino.w-8,yb=c.dy+dino.h;
+  for(const o of c.obs)if(o.t==='spike'&&x1>o.x+5&&x0<o.x+o.w-5&&yb>c.gy-o.h+10)return caveFail();
+  c.batT-=k;if(c.batT<=0){c.batT=110+Math.random()*80;spawnBat(c,spd)}
+  for(const b of c.bats){b.x-=b.vb*k;b.f+=k;const by=b.y0+Math.sin(b.f*.08)*4;b.y=by;
+    if(x1>b.x-12&&x0<b.x+12&&c.dy+6<by+8&&yb-4>by-8)return caveFail()}
+  c.bats=c.bats.filter(b=>b.x>c.cx-60);
+  for(const m of c.meat)if(!m.got&&Math.abs(m.x-(c.cx+70+dino.w/2))<22&&Math.abs(m.y-(c.dy+dino.h/2))<26){m.got=true;meatN++;parts.push({x:m.x-c.cx,y:m.y,vx:0,vy:-1,l:20,c:'#ffb36b'})}
+  for(const q of parts){q.x+=q.vx*k-spd*k*.0;q.y+=q.vy*k;q.vy+=.2*k;q.l-=k}parts=parts.filter(q=>q.l>0);
+  if(c.dy>H+40)return caveFail();
+  if(c.cx>=c.L)caveWin();
+}
+function caveFail(){
+  const c=cv2;puff(70+dino.w/2,Math.min(H-20,c.dy+dino.h/2),'#ff7a2f');
+  goTrans('#000',()=>{mode='up';dino.x=c.save.x;dino.y=c.save.y;dino.vy=JUMP;cv2=null;say('쿵! 동굴에서 튕겨 나왔어요')});
+}
+function caveWin(){
+  const c=cv2;state='trans';
+  goTrans('#fff8d6',()=>{mode='up';cv2=null;dino.x=W/2-20;warpUp(300*12);flash=20;say('🎉 동굴 탈출! +300 m')});
+}
+function drawMeat(x,y,b){
+  const bob=Math.sin((b||0)+performance.now()/300)*2;ctx.save();ctx.translate(x,y+bob);ctx.rotate(-.5);
+  ctx.strokeStyle='#fff4e0';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(13,0);ctx.stroke();
+  ctx.fillStyle='#fff4e0';ctx.beginPath();ctx.arc(14,-2.5,3,0,7);ctx.arc(14,2.5,3,0,7);ctx.fill();
+  ctx.fillStyle='#b5562a';ctx.beginPath();ctx.ellipse(-3,0,9,7,0,0,7);ctx.fill();
+  ctx.fillStyle='#d9783f';ctx.beginPath();ctx.ellipse(-5,-2,5,3,0,0,7);ctx.fill();ctx.restore();
+}
+function drawCaveDoor(c){
+  const x=c.x,y=c.y;ctx.fillStyle='#5a463c';ctx.beginPath();ctx.ellipse(x,y,32,40,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#7a6152';for(const [dx,dy,r] of [[-20,-14,8],[14,-26,7],[20,-8,6],[-8,-32,6]]){ctx.beginPath();ctx.arc(x+dx,y+dy,r,0,7);ctx.fill()}
+  ctx.fillStyle='#0b0710';ctx.beginPath();ctx.ellipse(x,y,15,26,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle='rgba(255,210,120,'+(.35+Math.sin(c.a*2)*.2)+')';ctx.beginPath();ctx.ellipse(x,y-6,6,10,0,0,7);ctx.fill();
+  const by=y-58+Math.sin(c.a*3)*4;ctx.font='15px Jua, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(30,10,0,.7)';
+  ctx.strokeText('▼ 동굴',x,by);ctx.fillStyle='#ffe066';ctx.fillText('▼ 동굴',x,by);
+}
+function meatHud(){
+  const y=hpTop+((boss||mode==='cave')?30:2),txt=meatN<MEAT_GOAL?'🍖 '+meatN+' / '+MEAT_GOAL+' 동굴':'🍖 '+Math.min(meatN,MEAT_BOSS)+' / '+MEAT_BOSS+' 보스'+(caveReady&&mode==='up'&&cave?' · 동굴 열림!':'');
+  ctx.font='14px Jua, sans-serif';const w=ctx.measureText(txt).width+18;
+  ctx.fillStyle=caveReady?'rgba(255,120,40,.85)':'rgba(10,10,20,.45)';rr(10,y,w,24,12);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(txt,19,y+17);
+}
+function drawCave(){
+  const c=cv2;
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1d1426');g.addColorStop(1,'#3a2a3a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // far rock pillars
+  ctx.fillStyle='#2a1f33';for(let i=-1;i<6;i++){const x=i*90-(c.cx*.25)%90;ctx.fillRect(x,H*.2,34,H)}
+  // glowing crystals
+  for(let i=-1;i<8;i++){const x=i*70-(c.cx*.5)%70,y=H*.45+((i*37)%60);ctx.fillStyle=i%2?'rgba(120,230,255,.55)':'rgba(200,140,255,.55)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+6,y-16);ctx.lineTo(x+12,y);ctx.fill()}
+  // ceiling stalactites
+  ctx.fillStyle='#4a3848';ctx.fillRect(0,0,W,40);for(let i=-1;i<12;i++){const x=i*36-(c.cx*.8)%36,h=18+((i*53)%26);ctx.beginPath();ctx.moveTo(x,38);ctx.lineTo(x+12,38+h);ctx.lineTo(x+24,38);ctx.fill()}
+  // ground with pits
+  const gy=c.gy;let segs=[[c.cx-20,c.cx+W+20]];
+  for(const o of c.obs)if(o.t==='pit'){const n=[];for(const [a,b] of segs){if(o.x+o.w<=a||o.x>=b){n.push([a,b])}else{if(o.x>a)n.push([a,o.x]);if(o.x+o.w<b)n.push([o.x+o.w,b])}}segs=n}
+  for(const o of c.obs)if(o.t==='pit'){const x=o.x-c.cx;if(x>W||x+o.w<0)continue;const pg=ctx.createLinearGradient(0,gy,0,H);pg.addColorStop(0,'#120a18');pg.addColorStop(1,'#000');ctx.fillStyle=pg;ctx.fillRect(x,gy,o.w,H-gy)}
+  for(const [a,b] of segs){const x=a-c.cx,w=b-a;ctx.fillStyle='#5b4252';ctx.fillRect(x,gy,w,H-gy);ctx.fillStyle='#8a6a7a';ctx.fillRect(x,gy,w,8);ctx.fillStyle='#6e5262';for(let i=Math.ceil(a/40)*40;i<b-10;i+=40){ctx.beginPath();ctx.ellipse(i-c.cx+10,gy+28,10,5,0,0,7);ctx.fill()}}
+  // brick platforms
+  for(const o of c.obs)if(o.t==='plat'){const x=o.x-c.cx;if(x>W+20||x+o.w<-20)continue;
+    ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x+3,o.y+4,o.w,16);
+    ctx.fillStyle='#c8743a';ctx.fillRect(x,o.y,o.w,16);ctx.fillStyle='#e8995a';ctx.fillRect(x,o.y,o.w,3);
+    ctx.strokeStyle='#7a3f1c';ctx.lineWidth=1.5;ctx.strokeRect(x+.5,o.y+.5,o.w-1,15);
+    ctx.beginPath();ctx.moveTo(x,o.y+8);ctx.lineTo(x+o.w,o.y+8);for(let i=0;i<o.w;i+=20){ctx.moveTo(x+i,o.y);ctx.lineTo(x+i,o.y+8);ctx.moveTo(x+i+10,o.y+8);ctx.lineTo(x+i+10,o.y+16)}ctx.stroke()}
+  // spikes
+  for(const o of c.obs)if(o.t==='spike'){const x=o.x-c.cx;if(x<-40||x>W+40)continue;ctx.fillStyle='#a89aa8';ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x+o.w/2,gy-o.h);ctx.lineTo(x+o.w,gy);ctx.fill();ctx.fillStyle='#d6cad6';ctx.beginPath();ctx.moveTo(x+o.w/2,gy-o.h);ctx.lineTo(x+o.w/2+3,gy-o.h*.4);ctx.lineTo(x+o.w*.35,gy);ctx.fill()}
+  // exit light
+  const ex=c.L+90-c.cx;if(ex<W+80){const lg=ctx.createRadialGradient(ex,gy-50,5,ex,gy-50,90);lg.addColorStop(0,'rgba(255,250,210,1)');lg.addColorStop(1,'rgba(255,240,180,0)');ctx.fillStyle=lg;ctx.fillRect(ex-90,gy-140,180,180);
+    ctx.fillStyle='#fffbe6';ctx.beginPath();ctx.ellipse(ex,gy,34,62,0,Math.PI,0);ctx.fill()}
+  for(const m of c.meat)if(!m.got){const x=m.x-c.cx;if(x>-20&&x<W+20)drawMeat(x,m.y,m.b)}
+  for(const b of c.bats){const x=b.x-c.cx;if(x>-30&&x<W+30)drawBat(x,b.y,b.f,b.high)}
+  for(const q of parts){ctx.globalAlpha=q.l/30;ctx.fillStyle=q.c;ctx.fillRect(q.x,q.y,4,4)}ctx.globalAlpha=1;
+  // dino (running)
+  dino.x=70;dino.y=c.dy+(c.vy===0?Math.abs(Math.sin(c.run*.12))*-3:0);dino.face=1;const vy=dino.vy;dino.vy=c.vy===0?(Math.sin(c.run*.12)>0?-1:1):c.vy;drawDino();dino.vy=vy;
+  // progress bar
+  const bw=Math.min(260,W-40),bx=(W-bw)/2,by=hpTop;const pr=Math.min(1,c.cx/c.L);
+  ctx.fillStyle='rgba(10,10,20,.6)';rr(bx-4,by-4,bw+8,22,8);ctx.fill();ctx.fillStyle='#2a2036';rr(bx,by,bw,14,6);ctx.fill();
+  ctx.fillStyle='#ffd23f';rr(bx,by,Math.max(4,bw*pr),14,6);ctx.fill();
+  ctx.font='13px Jua, sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('동굴 탈출 '+Math.floor(pr*100)+'%  →  +300 m',W/2,by+11);
+  meatHud();
+  if(toastT>0){ctx.globalAlpha=Math.min(1,toastT/20);ctx.font='18px Jua, sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(20,10,40,.7)';ctx.fillStyle='#fff3a8';
+    toast.split('\n').forEach((ln,i)=>{const y=H*.3+i*26;ctx.strokeText(ln,W/2,y);ctx.fillText(ln,W/2,y)});ctx.globalAlpha=1}
+}
 function enterPortal(){
   const r=Math.random();flash=24;
   if(r<.5){
     const D=Math.round(H*(1+Math.random()*2.5));
-    maxH+=D;camY+=D;score=Math.floor(maxH/12);
-    plats=[];birds=[];rocks=[];portals=[];fballs=[];bullets=[];
-    dino.y=H*.62;dino.vy=JUMP;dino.squash=1;
-    plats.push({x:Math.max(0,Math.min(W-PW,dino.x+dino.w/2-PW/2)),y:dino.y+dino.h+2,t:'n',vx:0});
-    let y=plats[0].y;while(y>-H){y-=gap();addPlat(y)}
-    portals=[];rockT=120;
-    say('슝! +'+Math.floor(D/12)+' m 순간이동');
+    warpUp(D);say('슝! +'+Math.floor(D/12)+' m 순간이동');
   }else if(r<.8){shieldT=360;say('무적 6초! 익룡도 운석도 OK')}
   else{revT=240;say('앗, 함정! 4초간 좌우 반대')}
   puff(dino.x+dino.w/2,dino.y+dino.h/2,'#b98cff');puff(dino.x+dino.w/2,dino.y+dino.h/2,'#5ee0ff');
@@ -527,19 +714,41 @@ function drawBoss(b){
 function drawShots(){
   for(const u of bullets){ctx.fillStyle='rgba(255,220,80,.35)';ctx.beginPath();ctx.arc(u.x,u.y,7,0,7);ctx.fill();
     ctx.fillStyle='#ffe066';ctx.beginPath();ctx.arc(u.x,u.y,4,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(u.x-1,u.y-1,1.6,0,7);ctx.fill()}
-  for(const f of fballs){const g=ctx.createRadialGradient(f.x,f.y,1,f.x,f.y,f.r);g.addColorStop(0,'#fff3c4');g.addColorStop(.5,'#ff6b3d');g.addColorStop(1,'rgba(200,20,60,.2)');
+  for(const f of fballs){
+    if(f.k==='bolt'){const fy=H-70;
+      if(f.warn>0){if(Math.floor(f.warn/6)%2){ctx.fillStyle='rgba(255,60,60,.22)';ctx.fillRect(f.x-14,f.y,28,fy-f.y)}
+        ctx.strokeStyle='rgba(255,80,80,.8)';ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x,fy);ctx.stroke();ctx.setLineDash([]);
+        ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('⚡',f.x,fy-6)}
+      else{const pts=[];for(let y=f.y;y<fy;y+=22)pts.push([f.x+(Math.random()-.5)*16,y]);pts.push([f.x,fy]);
+        for(const [w,c] of [[10,'rgba(255,240,120,.35)'],[5,'#ffe95c'],[2,'#fff']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()}}
+      continue}
+    if(f.k==='lava'){ctx.fillStyle='rgba(255,120,40,.3)';ctx.beginPath();ctx.arc(f.x,f.y,f.r+5,0,7);ctx.fill();
+      ctx.fillStyle='#3a2622';ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill();
+      ctx.strokeStyle='#ff8a2a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(f.x-5,f.y-3);ctx.lineTo(f.x,f.y+1);ctx.lineTo(f.x+4,f.y-4);ctx.moveTo(f.x,f.y+1);ctx.lineTo(f.x+1,f.y+6);ctx.stroke();continue}
+    if(f.k==='ice'){ctx.fillStyle='#bfe9ff';ctx.beginPath();ctx.moveTo(f.x-7,f.y-12);ctx.lineTo(f.x+7,f.y-12);ctx.lineTo(f.x,f.y+12);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(f.x-3,f.y-11);ctx.lineTo(f.x,f.y-11);ctx.lineTo(f.x-1,f.y+4);ctx.fill();continue}
+    if(f.k==='shadow'){const g=ctx.createRadialGradient(f.x,f.y,1,f.x,f.y,f.r+4);g.addColorStop(0,'#1a0a2a');g.addColorStop(.55,'#8a3dff');g.addColorStop(1,'rgba(176,107,255,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,f.r+4,0,7);ctx.fill();continue}
+    const g=ctx.createRadialGradient(f.x,f.y,1,f.x,f.y,f.r);g.addColorStop(0,'#fff3c4');g.addColorStop(.5,'#ff6b3d');g.addColorStop(1,'rgba(200,20,60,.2)');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill()}
 }
 function draw(){
+  if(mode==='cave'&&cv2)drawCave();else drawUp();
+  if(trans){const t=trans.t,a=t<22?t/22:Math.max(0,1-(t-22)/24);ctx.globalAlpha=a;ctx.fillStyle=trans.color;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+}
+function drawUp(){
   sky();
   for(const p of plats)plat(p);
   for(const b of birds)drawBird(b);
   for(const q of portals)drawPortal(q);
+  for(const m of meat)drawMeat(m.x,m.y,m.b);
+  if(cave)drawCaveDoor(cave);
   for(const m of rocks)drawRock(m);
   for(const q of parts){ctx.globalAlpha=q.l/30;ctx.fillStyle=q.c;ctx.fillRect(q.x,q.y,4,4)}ctx.globalAlpha=1;
   drawShots();
   drawDino();
-  if(shoeT>0&&(shoeT>40||Math.floor(shoeT/5)%2)){const fx=dino.x+dino.w/2,fy=dino.y+dino.h;
+  if(shoeN>0){const fx=dino.x+dino.w/2,fy=dino.y+dino.h;
+    ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(60,0,20,.7)';ctx.strokeText('👟×'+shoeN,fx,dino.y-8);ctx.fillStyle='#fff';ctx.fillText('👟×'+shoeN,fx,dino.y-8);
     ctx.fillStyle='#ff3d6e';rr(fx-17,fy-6,15,7,3);ctx.fill();rr(fx+2,fy-6,15,7,3);ctx.fill();
     ctx.fillStyle='#fff';ctx.fillRect(fx-15,fy-2,11,2);ctx.fillRect(fx+4,fy-2,11,2);
     ctx.fillStyle='#ffe066';ctx.beginPath();ctx.moveTo(fx-19,fy-8);ctx.lineTo(fx-25,fy-12);ctx.lineTo(fx-21,fy-4);ctx.fill();ctx.beginPath();ctx.moveTo(fx+19,fy-8);ctx.lineTo(fx+25,fy-12);ctx.lineTo(fx+21,fy-4);ctx.fill()}
@@ -547,6 +756,7 @@ function draw(){
   if(warnT>0){const a=Math.min(1,warnT/20,(110-warnT)/15);ctx.globalAlpha=a*.25;ctx.fillStyle='#ff2a3d';ctx.fillRect(0,0,W,H);ctx.globalAlpha=a;
     const y=H*.36;ctx.fillStyle='#1a0008';ctx.fillRect(0,y-28,W,56);ctx.fillStyle='#ffd23f';for(let x=-((110-warnT)*3%40);x<W;x+=40){ctx.beginPath();ctx.moveTo(x,y-28);ctx.lineTo(x+20,y-28);ctx.lineTo(x+8,y-20);ctx.lineTo(x-12,y-20);ctx.fill();ctx.beginPath();ctx.moveTo(x,y+28);ctx.lineTo(x+20,y+28);ctx.lineTo(x+8,y+20);ctx.lineTo(x-12,y+20);ctx.fill()}
     ctx.fillStyle='#fff';ctx.font='26px Jua, sans-serif';ctx.textAlign='center';ctx.fillText('⚠ 보스 등장 ⚠',W/2,y+9);ctx.globalAlpha=1}
+  meatHud();
   if(state==='item'&&roul)drawRoulette();
   if(shieldT>0&&(shieldT>90||Math.floor(shieldT/6)%2)){
     ctx.strokeStyle='rgba(120,230,255,.9)';ctx.fillStyle='rgba(120,230,255,.18)';ctx.lineWidth=3;
@@ -559,7 +769,8 @@ function draw(){
 
 function loop(t){
   const dt=Math.min(50,t-(last||t));last=t;
-  if(state==='play'){let k=dt/16.67;while(k>0&&state==='play'){const s=Math.min(1,k);step(s);k-=s}}
+  if(state==='play'){let k=dt/16.67;while(k>0&&state==='play'){const s=Math.min(1,k);if(mode==='cave')caveStep(s);else step(s);k-=s}}
+  else if(state==='trans'&&trans){transStep(dt/16.67)}
   else if(state==='item'&&roul){rouletteStep(dt/16.67)}
   draw();requestAnimationFrame(loop);
 }
@@ -568,10 +779,10 @@ function loop(t){
 function upd(){let v=0;for(const x of touches.values())v+=x<innerWidth/2?-1:1;
   if(keys.ArrowLeft||keys.a)v-=1;if(keys.ArrowRight||keys.d)v+=1;input=Math.max(-1,Math.min(1,v))}
 const wrap=$('wrap');
-wrap.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=wrap.getBoundingClientRect();touches.set(e.pointerId,e.clientX-r.left<r.width/2?0:innerWidth);upd()});
+wrap.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(mode==='cave'){caveJump();return}const r=wrap.getBoundingClientRect();touches.set(e.pointerId,e.clientX-r.left<r.width/2?0:innerWidth);upd()});
 wrap.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;const r=wrap.getBoundingClientRect();touches.set(e.pointerId,e.clientX-r.left<r.width/2?0:innerWidth);upd()});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>wrap.addEventListener(n,e=>{touches.delete(e.pointerId);upd()}));
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.key]=true;upd();if((e.key===' '||e.key==='Enter')&&state!=='play'&&document.activeElement.tagName!=='BUTTON')start();if(e.key==='p'||e.key==='Escape')togglePause()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(mode==='cave'&&[' ','ArrowUp','w','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)caveJump();return}keys[e.key]=true;upd();if((e.key===' '||e.key==='Enter')&&state!=='play'&&document.activeElement.tagName!=='BUTTON')start();if(e.key==='p'||e.key==='Escape')togglePause()});
 addEventListener('keyup',e=>{keys[e.key]=false;upd()});
 
 function start(){reset();state='play';last=0;$('start').hidden=true;$('over').hidden=true;$('paused').hidden=true}
