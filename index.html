@@ -229,7 +229,7 @@ function killBoss(){
 }
 const ITEMS=[{n:'보호막',ic:'🛡️',c:'#5ee0ff',d:'4초 동안 무적'},{n:'슈퍼점프 신발',ic:'👟',c:'#ff5d8f',d:'2초 동안 높이 점프'},{n:'꽝',ic:'💨',c:'#9aa0a6',d:'다음 기회에!'}];
 function startRoulette(){
-  const res=Math.floor(Math.random()*3),total=15+res;
+  const q=Math.random(),res=q<.45?0:q<.9?1:2,total=15+res; // 보호막 45% · 신발 45% · 꽝 10%
   roul={i:0,res,total,step:0,next:4,t:0,done:0};state='item';
 }
 function rouletteStep(k){
