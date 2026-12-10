@@ -202,21 +202,23 @@ function step(k){
   else if(dino.y<line){const d=line-dino.y;dino.y=line;camY+=d;maxH+=d;
     for(const p of plats)p.y+=d;for(const b of birds)b.y+=d;for(const m of rocks)if(m.warn<=0)m.y+=d*.5;for(const q of portals)q.y+=d;for(const q of parts)q.y+=d;for(const u of bullets)u.y+=d;for(const f of fballs)f.y+=d*.4}
   score=Math.floor(maxH/12);$('sc').textContent=score;
-  plats=plats.filter(p=>p.y<H+40);birds=birds.filter(b=>b.y<H+60);
+  plats=plats.filter(p=>p.t==='f'?p.y<H+200:p.y<H+40);birds=birds.filter(b=>b.y<H+60);
   let top=Math.min(...plats.filter(p=>!p.gone).map(p=>p.y));
   if(!boss&&state==='play'){while(top>-60){top-=gap();addPlat(top)}regen=false}
   for(const q of parts){q.x+=q.vx*k;q.y+=q.vy*k;q.vy+=.2*k;q.l-=k}
   parts=parts.filter(q=>q.l>0);
+  const fl=boss&&plats.find(p=>p.t==='f');
+  if(fl&&dino.y+dino.h>fl.y){dino.y=fl.y-dino.h;dino.vy=ARENA_JUMP}
   if(dino.y>H+20)die();
 }
 function say(t){toast=t;toastT=100}
 const BOSSES=[['티라노 대왕','#c0503a','#6e2418'],['화산 거북','#5f8a3a','#2f4a1c'],['번개 익룡왕','#6a5cd6','#2f2380'],['얼음 매머드','#8fc3e0','#3d6f93'],['그림자 렉스','#3b3550','#15121f']];
 function spawnBoss(){
-  const lvl=Math.round(nextBoss/BI),kind=BOSSES[(lvl-1)%BOSSES.length],hp=12+lvl*6;
+  const lvl=Math.max(1,Math.round(nextBoss/BI)),kind=BOSSES[(lvl-1)%BOSSES.length],hp=12+lvl*6;
   boss={kind:(lvl-1)%BOSSES.length,x:W/2,y:-70,w:96,h:72,vx:1.5,dirT:60,t:0,fT:70,hp,max:hp,lvl,name:kind[0],c1:kind[1],c2:kind[2],in:false,hit:0};
   rocks=[];portals=[];birds=[];
   for(const q of plats)if(!q.gone){q.gone=true;q.fall=Math.random()*2}
-  plats.push({x:0,y:H+40,ty:H-70,t:'f',vx:0,w:W});
+  plats.push({x:0,y:H+30,ty:H-70,t:'f',vx:0,w:W});
   warnT=110;flash=10;
 }
 function killBoss(){
