@@ -101,12 +101,12 @@ let best=0;try{best=+localStorage.getItem('dinoJumpBest')||0}catch(e){}
 $('hb').textContent=best;
 
 const G=0.38,JUMP=-11.2,SPRING=-19,PW=62,PH=13;
-const BI=300,ARENA_JUMP=-8.3,SHOE_JUMP=-15.5;let guard=0,fairy=0,fair={x:0,y:0},fitems=[],rescueT=0;const MEAT_GOAL=40,MEAT_BOSS=80;let meat=[],meatN=0,caveReady=false,cave=null,mode='up',cv2=null,trans=null,regen=false,shoeN=0,warnT=0,roul=null,dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
+const BI=300,ARENA_JUMP=-8.3,SHOE_JUMP=-15.5;let marks=[],marksOn=false,flyers=[],guard=0,fairy=0,fair={x:0,y:0},fitems=[],rescueT=0;const MEAT_GOAL=40,MEAT_BOSS=80;let meat=[],meatN=0,caveReady=false,cave=null,mode='up',cv2=null,trans=null,regen=false,shoeN=0,warnT=0,roul=null,dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
 
 function reset(){
   dino={x:W/2-20,y:H-120,w:40,h:42,vx:0,vy:JUMP,face:1,squash:0};
   meat=[];meatN=0;caveReady=false;cave=null;mode='up';cv2=null;trans=null;
-  guard=0;fairy=0;fitems=[];rescueT=0;
+  guard=0;fairy=0;fitems=[];rescueT=0;marks=[];marksOn=false;flyers=[];
   plats=[];birds=[];parts=[];rocks=[];rockT=120;boss=null;nextBoss=BI;bullets=[];dmg=[];shoeN=0;warnT=0;roul=null;regen=false;fballs=[];fireT=0;portals=[];shieldT=0;revT=0;flash=0;toastT=0;camY=0;maxH=0;score=0;
   plats.push({x:W/2-PW/2,y:H-60,t:'n',vx:0});
   let y=H-60;while(y>-H){y-=gap();addPlat(y)}
@@ -136,6 +136,8 @@ function step(k){
   {const dx0=dino.x+dino.w/2,dy0=dino.y+dino.h/2;
    for(const f of fitems)if((f.x-dx0)**2+(f.y-dy0)**2<30**2){f.got=true;getFairy()}
    fitems=fitems.filter(f=>!f.got&&f.y<H+40)}
+  if(!marksOn)buildMarks();passMarks();
+  for(const f of flyers){f.x+=f.vx*k;f.y+=f.vy*k;f.vy+=.35*k;f.r+=f.vr*k;f.l-=k}flyers=flyers.filter(f=>f.l>0&&f.y<H+60&&f.x>-200&&f.x<W+200);
   const inp=revT>0?-input:input;
   {const dx=dino.x+dino.w/2,dy=dino.y+dino.h/2;
    for(const m of meat)if(!m.got&&(m.x-dx)**2+(m.y-dy)**2<26**2){m.got=true;meatN++;parts.push({x:m.x,y:m.y,vx:0,vy:-1,l:20,c:'#ffb36b'});
@@ -294,6 +296,40 @@ function warpUp(D){
   portals=[];rockT=120;
 }
 // ---------- cave side-scroller ----------
+function buildMarks(){
+  if(marksOn)return;const rs=(rows||[]).filter(r=>r.id!==uid&&r.best>0);
+  const mine=Math.max(best||0,myBest||0);
+  if(!rs.length&&!(mine>0))return;
+  marksOn=true;marks=rs.map((r,i)=>({nick:r.nick||'익명 공룡',best:r.best,rank:(rows.indexOf(r)+1),me:false}));
+  if(mine>0)marks.push({nick:'내 최고',best:mine,rank:0,me:true});
+  marks=marks.filter(m=>m.best>score);
+}
+function markY(m){return H*.42+dino.h-(m.best*12-maxH)}
+function passMarks(){
+  const got=[];
+  for(const m of marks)if(!m.passed&&score>=m.best){m.passed=true;got.push(m);
+    const y=Math.max(hpTop+40,Math.min(H-40,markY(m)));
+    flyers.push({t:m.me?'내 최고 '+m.best+'m':m.nick+' '+m.best+'m',x:W-70,y,vx:(Math.random()<.5?-1:1)*(5+Math.random()*3),vy:-7-Math.random()*3,r:0,vr:(Math.random()-.5)*.3,me:m.me,l:90});
+    for(let i=0;i<12;i++)parts.push({x:W-70,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,l:24,c:m.me?'#ffd23f':'#ff7a2f'});
+  }
+  if(got.length===1)say(got[0].me?'🎉 내 최고 기록 돌파!':'🔥 '+got[0].nick+' 추월!');
+  else if(got.length>1)say('🔥 '+got.length+'명 한 번에 추월!');
+  marks=marks.filter(m=>!m.passed);
+}
+function drawMarks(){
+  for(const m of marks){const y=markY(m);if(y<hpTop+30||y>H+10)continue;
+    const col=m.me?'255,210,63':'255,122,47';
+    ctx.strokeStyle='rgba('+col+',.75)';ctx.lineWidth=2;ctx.setLineDash([10,7]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);
+    const label=(m.me?'⭐ ':m.rank?'#'+m.rank+' ':'')+m.nick+' '+m.best+'m';
+    ctx.font='13px Jua, sans-serif';const w=ctx.measureText(label).width+16;
+    ctx.fillStyle='rgba('+col+',.92)';rr(W-w-8,y-22,w,20,10);ctx.fill();
+    ctx.fillStyle='#2a1200';ctx.textAlign='right';ctx.fillText(label,W-16,y-8)}
+  for(const f of flyers){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r);ctx.globalAlpha=Math.min(1,f.l/30);
+    ctx.font='15px Jua, sans-serif';const w=ctx.measureText(f.t).width+18;
+    ctx.fillStyle=f.me?'#ffd23f':'#ff7a2f';rr(-w/2,-12,w,24,12);ctx.fill();
+    ctx.fillStyle='#2a1200';ctx.textAlign='center';ctx.fillText(f.t,0,5);ctx.restore()}
+  ctx.globalAlpha=1;
+}
 function getFairy(){
   if(fairy){say('🧚 요정은 이미 함께 있어요');return}
   fairy=1;fair.x=dino.x+dino.w+12;fair.y=dino.y;say('🧚 요정이 따라와요! 떨어지면 구해줘요');
@@ -785,6 +821,7 @@ function drawUp(){
   sky();
   for(const p of plats)plat(p);
   for(const b of birds)drawBird(b);
+  drawMarks();
   for(const q of portals)drawPortal(q);
   for(const m of meat)drawMeat(m.x,m.y,m.b);
   if(cave)drawCaveDoor(cave);
