@@ -68,7 +68,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
     <div class="keys"><span>초록 = 보통</span><span>파랑 = 움직임</span><span>갈색 = 부서짐</span><span>스프링 = 슈퍼점프</span></div>
     <p style="font-size:14px">높이 올라가면 익룡이 나타나요. 위에서 밟으면 OK, 옆에 부딪히면 끝! 하늘에서 떨어지는 운석도 피하세요. 빨간 ! 표시가 뜬 자리로 떨어져요.</p>
     <p style="font-size:14px">보라색 ? 포탈에 들어가면 순간이동, 무적, 좌우 반대 함정 중 하나가 랜덤으로 걸려요!</p>
-    <p style="font-size:14px">100m마다 보스 등장! 보스가 나오면 총알이 자동으로 나가요. 보스의 불덩이를 피하면서 맞혀서 쓰러뜨리세요.</p>
+    <p style="font-size:14px">300m마다 보스 등장! 보스가 나오면 총알이 자동으로 나가요. 보스의 불덩이를 피하면서 맞혀서 쓰러뜨리세요.</p>
     <label class="nick">내 이름 <input id="nk1" maxlength="10" placeholder="닉네임" autocomplete="off"></label>
     <button class="btn" id="go">시작!</button>
   </div>
@@ -101,11 +101,11 @@ let best=0;try{best=+localStorage.getItem('dinoJumpBest')||0}catch(e){}
 $('hb').textContent=best;
 
 const G=0.38,JUMP=-11.2,SPRING=-19,PW=62,PH=13;
-let dmg=[],boss=null,nextBoss=100,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
+const BI=300;let dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
 
 function reset(){
   dino={x:W/2-20,y:H-120,w:40,h:42,vx:0,vy:JUMP,face:1,squash:0};
-  plats=[];birds=[];parts=[];rocks=[];rockT=120;boss=null;nextBoss=100;bullets=[];dmg=[];fballs=[];fireT=0;portals=[];shieldT=0;revT=0;flash=0;toastT=0;camY=0;maxH=0;score=0;
+  plats=[];birds=[];parts=[];rocks=[];rockT=120;boss=null;nextBoss=BI;bullets=[];dmg=[];fballs=[];fireT=0;portals=[];shieldT=0;revT=0;flash=0;toastT=0;camY=0;maxH=0;score=0;
   plats.push({x:W/2-PW/2,y:H-60,t:'n',vx:0});
   let y=H-60;while(y>-H){y-=gap();addPlat(y)}
 }
@@ -205,17 +205,17 @@ function step(k){
 function say(t){toast=t;toastT=100}
 const BOSSES=[['티라노 대왕','#c0503a','#6e2418'],['화산 거북','#5f8a3a','#2f4a1c'],['번개 익룡왕','#6a5cd6','#2f2380'],['얼음 매머드','#8fc3e0','#3d6f93'],['그림자 렉스','#3b3550','#15121f']];
 function spawnBoss(){
-  const lvl=Math.round(nextBoss/100),kind=BOSSES[(lvl-1)%BOSSES.length],hp=12+lvl*6;
+  const lvl=Math.round(nextBoss/BI),kind=BOSSES[(lvl-1)%BOSSES.length],hp=12+lvl*6;
   boss={kind:(lvl-1)%BOSSES.length,x:W/2,y:-70,w:96,h:72,vx:1.5,dirT:60,t:0,fT:70,hp,max:hp,lvl,name:kind[0],c1:kind[1],c2:kind[2],in:false,hit:0};
   rocks=[];portals=[];birds=[];
   const fy=H-70;plats=[{x:0,y:fy,t:'f',vx:0,w:W}];
   if(dino.y+dino.h>fy-4){dino.y=fy-dino.h-1;dino.vy=JUMP}
-  say('⚠ '+lvl*100+'m 보스: '+kind[0]+'!');
+  say('⚠ '+lvl*BI+'m 보스: '+kind[0]+'!');
 }
 function killBoss(){
   const b=boss;for(let i=0;i<4;i++){puff(b.x+(Math.random()-.5)*b.w,b.y+(Math.random()-.5)*b.h,i%2?'#ffd23f':b.c1)}
   flash=18;boss=null;fballs=[];bullets=[];dmg=[];
-  nextBoss=(Math.floor(score/100)+1)*100;
+  nextBoss=(Math.floor(score/BI)+1)*BI;
   dino.vy=SPRING;shieldT=Math.max(shieldT,120);
   say('보스 격파! 🏆 '+b.name);
 }
