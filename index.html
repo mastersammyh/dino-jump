@@ -101,11 +101,12 @@ let best=0;try{best=+localStorage.getItem('dinoJumpBest')||0}catch(e){}
 $('hb').textContent=best;
 
 const G=0.38,JUMP=-11.2,SPRING=-19,PW=62,PH=13;
-const BI=300,ARENA_JUMP=-8.3,SHOE_JUMP=-15.5;const MEAT_GOAL=40,MEAT_BOSS=80;let meat=[],meatN=0,caveReady=false,cave=null,mode='up',cv2=null,trans=null,regen=false,shoeN=0,warnT=0,roul=null,dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
+const BI=300,ARENA_JUMP=-8.3,SHOE_JUMP=-15.5;let guard=0;const MEAT_GOAL=40,MEAT_BOSS=80;let meat=[],meatN=0,caveReady=false,cave=null,mode='up',cv2=null,trans=null,regen=false,shoeN=0,warnT=0,roul=null,dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
 
 function reset(){
   dino={x:W/2-20,y:H-120,w:40,h:42,vx:0,vy:JUMP,face:1,squash:0};
   meat=[];meatN=0;caveReady=false;cave=null;mode='up';cv2=null;trans=null;
+  guard=0;
   plats=[];birds=[];parts=[];rocks=[];rockT=120;boss=null;nextBoss=BI;bullets=[];dmg=[];shoeN=0;warnT=0;roul=null;regen=false;fballs=[];fireT=0;portals=[];shieldT=0;revT=0;flash=0;toastT=0;camY=0;maxH=0;score=0;
   plats.push({x:W/2-PW/2,y:H-60,t:'n',vx:0});
   let y=H-60;while(y>-H){y-=gap();addPlat(y)}
@@ -166,6 +167,7 @@ function step(k){
     if(dino.x+dino.w-8>b.x&&dino.x+8<b.x+44&&dino.y+dino.h>b.y+4&&dino.y<b.y+26){
       if(shieldT>0){b.dead=true;puff(b.x+22,b.y+10,'#c98bd6')}
       else if(dino.vy>0&&prevBottom<=b.y+14){b.dead=true;dino.vy=JUMP*1.1;puff(b.x+22,b.y+10,'#c98bd6')}
+      else if(guard){useGuard();b.dead=true;puff(b.x+22,b.y+10,'#c98bd6')}
       else{dino.vy=Math.max(dino.vy,4);return die()}
     }
   }
@@ -189,17 +191,17 @@ function step(k){
     if(boss&&!b.dying){b.dirT-=k;if(b.dirT<=0){b.vx=(Math.random()<.5?-1:1)*(1.2+Math.random()*(1.6+b.lvl*.35));b.dirT=35+Math.random()*90}
     b.x+=b.vx*k;if(b.x<b.w/2){b.x=b.w/2;b.vx=Math.abs(b.vx)}if(b.x>W-b.w/2){b.x=W-b.w/2;b.vx=-Math.abs(b.vx)}
     if(b.in){b.fT-=k;if(b.fT<=0)bossFire(b)}
-    if(Math.abs(dino.x+dino.w/2-b.x)<b.w/2-6&&Math.abs(dino.y+dino.h/2-b.y)<b.h/2){if(shieldT>0){dino.vy=4}else return die()}}
+    if(Math.abs(dino.x+dino.w/2-b.x)<b.w/2-6&&Math.abs(dino.y+dino.h/2-b.y)<b.h/2){if(shieldT>0){dino.vy=4}else if(guard){useGuard();dino.vy=4}else return die()}}
   }
   for(const f of fballs){
     if(f.k==='bolt'){if(f.warn>0){f.warn-=k;continue}f.life-=k;if(f.life<=0){f.y=H+99;continue}
-      if(Math.abs(dino.x+dino.w/2-f.x)<16&&shieldT<=0)return die();continue}
+      if(Math.abs(dino.x+dino.w/2-f.x)<16&&shieldT<=0){if(guard){useGuard();f.y=H+99}else return die()}continue}
     if(f.g)f.vy+=f.g*k;
     if(f.home){f.vx+=Math.sign(dino.x+dino.w/2-f.x)*.045*k;f.vx=Math.max(-2.2,Math.min(2.2,f.vx))}
     f.x+=f.vx*k;f.y+=f.vy*k;if(f.k==='lava'&&(f.x<8||f.x>W-8)){f.vx*=-1;f.x=Math.max(8,Math.min(W-8,f.x))}
     if(Math.random()<.45*k)parts.push({x:f.x,y:f.y-f.r,vx:(Math.random()-.5),vy:-.6,l:14,c:SHOTC[f.k]||'#ff4d6d'});
     const cx=Math.max(dino.x+6,Math.min(f.x,dino.x+dino.w-6)),cy=Math.max(dino.y+4,Math.min(f.y,dino.y+dino.h-2));
-    if((f.x-cx)**2+(f.y-cy)**2<(f.r-1)**2){puff(f.x,f.y,'#ff4d6d');if(shieldT>0){f.y=H+99;continue}return die()}}
+    if((f.x-cx)**2+(f.y-cy)**2<(f.r-1)**2){puff(f.x,f.y,'#ff4d6d');if(shieldT>0){f.y=H+99;continue}if(guard){useGuard();f.y=H+99;continue}return die()}}
   if(boss)for(const f of fballs)if(f.k!=='bolt'&&f.y>H-74){puff(f.x,H-72,SHOTC[f.k]||'#ff7a2f');f.y=H+99}
   fballs=fballs.filter(f=>f.y<H+30&&f.x>-30&&f.x<W+30);
   if(!boss&&score>120){rockT-=k;if(rockT<=0){rockT=Math.max(55,230-score/8)*(.7+Math.random()*.6);
@@ -209,7 +211,7 @@ function step(k){
     m.x+=m.vx*k;m.y+=m.vy*k;m.spin+=.15*k;
     if(Math.random()<.6*k)parts.push({x:m.x+(Math.random()-.5)*m.r,y:m.y-m.r,vx:(Math.random()-.5),vy:-.5-Math.random(),l:16,c:Math.random()<.5?'#ff7a2f':'#ffd23f'});
     const cx=Math.max(dino.x+6,Math.min(m.x,dino.x+dino.w-6)),cy=Math.max(dino.y+4,Math.min(m.y,dino.y+dino.h-2));
-    if((m.x-cx)**2+(m.y-cy)**2<(m.r-1)**2){puff(m.x,m.y,'#ff7a2f');if(shieldT>0){m.y=H+99;continue}return die()}
+    if((m.x-cx)**2+(m.y-cy)**2<(m.r-1)**2){puff(m.x,m.y,'#ff7a2f');if(shieldT>0){m.y=H+99;continue}if(guard){useGuard();m.y=H+99;continue}return die()}
   }
   rocks=rocks.filter(m=>m.y<H+30);
   const line=H*.42;
@@ -243,7 +245,7 @@ function killBoss(){
   nextBoss=(Math.floor(score/BI)+1)*BI;
   say('보스 격파! 🏆 '+b.name);
 }
-const ITEMS=[{n:'보호막',ic:'🛡️',c:'#5ee0ff',d:'4초 동안 무적'},{n:'슈퍼점프 신발',ic:'👟',c:'#ff5d8f',d:'다음 점프 1번이 높이 점프'},{n:'고기 10개',ic:'🍖',c:'#ffb36b',d:'고기 +10개'},{n:'꽝',ic:'💨',c:'#9aa0a6',d:'다음 기회에!'}];
+const ITEMS=[{n:'보호막',ic:'🛡️',c:'#5ee0ff',d:'한 번 막아줘요 (최대 1개)'},{n:'슈퍼점프 신발',ic:'👟',c:'#ff5d8f',d:'다음 점프 1번이 높이 점프'},{n:'고기 10개',ic:'🍖',c:'#ffb36b',d:'고기 +10개'},{n:'꽝',ic:'💨',c:'#9aa0a6',d:'다음 기회에!'}];
 function startRoulette(){
   const q=Math.random(),res=q<.35?0:q<.55?1:q<.9?2:3,total=16+res; // 보호막 35% · 신발 20% · 고기10 35% · 꽝 10%
   roul={i:0,res,total,step:0,next:4,t:0,done:0};state='item';
@@ -254,7 +256,7 @@ function rouletteStep(k){
   else{r.done+=k;if(r.done>55){
     roul=null;regen=true;state='play';last=0;
     plats=plats.filter(p=>p.t==='f');
-    if(r.res===0){shieldT=240;say('🛡️ 보호막 4초!')}
+    if(r.res===0){if(guard)say('🛡️ 보호막은 이미 있어요');else{guard=1;say('🛡️ 보호막! 한 번 막아줘요')}}
     else if(r.res===1){shoeN=1;say('👟 슈퍼점프 신발 1번!')}
     else if(r.res===2){meatN+=10;say('🍖 고기 +10개!');meatCheck()}
     else say('💨 꽝! 다음 보스에서 다시 도전');
@@ -282,6 +284,9 @@ function warpUp(D){
   portals=[];rockT=120;
 }
 // ---------- cave side-scroller ----------
+function useGuard(){guard=0;shieldT=Math.max(shieldT,60);flash=8;
+  for(let i=0;i<14;i++)parts.push({x:dino.x+dino.w/2,y:dino.y+dino.h/2,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,l:26,c:i%2?'#5ee0ff':'#fff'});
+  say('🛡️ 보호막이 막아줬어요!')}
 function meatCheck(){
   if(meatN>=MEAT_GOAL&&!caveReady){caveReady=true;placeCave();say('🍖 '+MEAT_GOAL+'개! 위쪽에 동굴이 나타났어요')}
   if(meatN>=MEAT_BOSS&&!boss){meatToBoss();return true}
@@ -764,6 +769,9 @@ function drawUp(){
     ctx.fillStyle='#fff';ctx.font='26px Jua, sans-serif';ctx.textAlign='center';ctx.fillText('⚠ 보스 등장 ⚠',W/2,y+9);ctx.globalAlpha=1}
   meatHud();
   if(state==='item'&&roul)drawRoulette();
+  if(guard&&mode==='up'){const a=performance.now()/600,cx=dino.x+dino.w/2,cy=dino.y+dino.h/2-2;
+    ctx.strokeStyle='rgba(94,224,255,.55)';ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,30,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('🛡️',cx+Math.cos(a)*30,cy+Math.sin(a)*30+6)}
   if(shieldT>0&&(shieldT>90||Math.floor(shieldT/6)%2)){
     ctx.strokeStyle='rgba(120,230,255,.9)';ctx.fillStyle='rgba(120,230,255,.18)';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(dino.x+dino.w/2,dino.y+dino.h/2-2,32,0,7);ctx.fill();ctx.stroke()}
