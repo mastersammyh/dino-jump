@@ -216,28 +216,23 @@ function render(){
   if(db)msg(rows.length?'':'아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!');
 }
 function save(v){
-  return db.collection('scores').doc(uid).set({nick:nick||'익명 공룡',best:v,at:Date.now()})
-    .catch(()=>msg('기록을 올릴 권한이 없어요. 공유한 사람에게 참여 권한을 받아야 해요.'));
+  return db.save(nick||'익명 공룡',v).catch(()=>msg('기록을 올리지 못했어요. 인터넷 연결을 확인해 주세요.'));
 }
 function submit(v){
   if(!db||!uid||!(v>myBest))return;
   myBest=v;save(v);
 }
-(async()=>{
-  if(typeof claude==='undefined'||!claude.use){document.querySelectorAll('.lb,.nick').forEach(e=>e.hidden=true);return}
-  const t=setTimeout(()=>{if(!db)msg('지금은 공유 기록을 불러올 수 없어요. 게임은 그대로 할 수 있어요.')},10000);
-  try{
-    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
-    if(!d){clearTimeout(t);msg('로그인하면 다른 사람 기록을 볼 수 있어요.');return}
-    db=d;
-    if(u)try{uid=await u.id()}catch(e){}
-    if(uid)db.collection('scores').doc(uid).get().then(s=>{if(s.exists){const v=+s.data().best||0;myBest=Math.max(myBest,v);
-      if(!nick&&s.data().nick){nick=String(s.data().nick).slice(0,10);nks.forEach(i=>i.value=nick)}}}).catch(()=>{});
-    db.collection('scores').orderBy('best','desc').limit(20).onSnapshot(snap=>{clearTimeout(t);
-      rows=snap.docs.map(s=>{const x=s.data();return{id:s.id,nick:String(x.nick||'').slice(0,10),best:Math.max(0,Math.floor(+x.best||0))}});render()},
-      ()=>{clearTimeout(t);msg('공유 기록을 불러오지 못했어요.')});
-  }catch(e){clearTimeout(t);msg('지금은 공유 기록을 불러올 수 없어요. 게임은 그대로 할 수 있어요.')}
-})();
+const lbT=setTimeout(()=>{if(!db)msg('지금은 공유 기록을 불러올 수 없어요. 게임은 그대로 할 수 있어요.')},12000);
+window.__lbInit=api=>{
+  db=api;uid=api.uid;
+  api.mine().then(d=>{if(d){myBest=Math.max(myBest,+d.best||0);
+    if(!nick&&d.nick){nick=String(d.nick).slice(0,10);nks.forEach(i=>i.value=nick)}}}).catch(()=>{});
+  api.watch(list=>{clearTimeout(lbT);
+    rows=list.map(x=>({id:x.id,nick:String(x.nick||'').slice(0,10),best:Math.max(0,Math.floor(+x.best||0))}));render()},
+    ()=>{clearTimeout(lbT);msg('공유 기록을 불러오지 못했어요.')});
+};
+window.__lbFail=()=>{clearTimeout(lbT);msg('지금은 공유 기록을 불러올 수 없어요. 게임은 그대로 할 수 있어요.')};
+if(window.__lbApi)window.__lbInit(window.__lbApi);
 
 // ---------- drawing ----------
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -380,6 +375,21 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 reset();requestAnimationFrame(loop);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+</script>
+<script type="module">
+const V='13.4.0',B='https://www.gstatic.com/firebasejs/'+V+'/';
+const cfg={apiKey:"AIzaSyDbIs3oD-LuA8SdimXtCNW86wbtnwYL8ak",authDomain:"dino-jump-20c4a.firebaseapp.com",projectId:"dino-jump-20c4a",storageBucket:"dino-jump-20c4a.firebasestorage.app",messagingSenderId:"526454671822",appId:"1:526454671822:web:20faf218c65f14be32039f"};
+try{
+  const [{initializeApp},{getAuth,signInAnonymously},F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=initializeApp(cfg);
+  const cred=await signInAnonymously(getAuth(app));
+  const fs=F.getFirestore(app),uid=cred.user.uid,me=F.doc(fs,'scores',uid);
+  const api={uid,
+    mine:()=>F.getDoc(me).then(s=>s.exists()?s.data():null),
+    watch:(cb,err)=>F.onSnapshot(F.query(F.collection(fs,'scores'),F.orderBy('best','desc'),F.limit(20)),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),err),
+    save:(n,b)=>F.setDoc(me,{nick:String(n).slice(0,10),best:Math.floor(b),at:F.serverTimestamp()})};
+  window.__lbApi=api;if(window.__lbInit)window.__lbInit(api);
+}catch(e){console.warn('leaderboard',e);if(window.__lbFail)window.__lbFail()}
 </script>
 </body>
 </html>
