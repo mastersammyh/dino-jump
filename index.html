@@ -54,6 +54,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
 .lb li .r{width:2em;opacity:.7}.lb li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb li .s{white-space:nowrap}
 .lb li.me{color:var(--leaf)}
 .lb .msg{font-size:14px;opacity:.8;text-align:center;margin:4px 0}
+.cards{display:flex;gap:12px;justify-content:center}
+.card{width:92px;height:128px;perspective:700px;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:#2a1200}
+.card:focus-visible{outline:3px solid #ffe066;outline-offset:4px;border-radius:16px}
+.card .in{position:relative;display:block;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.card.flip .in{transform:rotateY(180deg)}
+.card:not(.flip):hover .in{transform:translateY(-6px)}
+.card .b,.card .f{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 6px 0 #0004}
+.card .b{background:repeating-linear-gradient(45deg,#ff7a2f 0 10px,#ff9a55 10px 20px);border:4px solid #fff8e7;font-size:38px}
+.card .f{transform:rotateY(180deg);background:#fff8e7;border:4px solid #ffd23f;font-size:16px}
+.card .f b{font-size:34px;font-weight:400}
+.card.dim{opacity:.55}
 .nick{display:flex;gap:8px;align-items:center;font-size:15px}
 .nick input{width:9em;min-height:44px;padding:0 12px;border-radius:12px;border:2px solid #ffffff33;background:#0006;color:var(--ink);font:inherit;font-size:16px}
 .nick input:focus-visible{outline:3px solid #ffe066;outline-offset:2px}
@@ -68,7 +79,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
     <div class="keys"><span>초록 = 보통</span><span>파랑 = 움직임</span><span>갈색 = 부서짐</span><span>스프링 = 슈퍼점프</span></div>
     <p style="font-size:14px">높이 올라가면 익룡이 나타나요. 위에서 밟으면 OK, 옆에 부딪히면 끝! 하늘에서 떨어지는 운석도 피하세요. 빨간 ! 표시가 뜬 자리로 떨어져요.</p>
     <p style="font-size:14px">보라색 ? 포탈에 들어가면 순간이동, 무적, 좌우 반대 함정 중 하나가 랜덤으로 걸려요!</p>
-    <p style="font-size:14px">🍖 고기 40개면 동굴이 열리고, 80개면 보스에게 바로 가요. 동굴에서 가시·구덩이·박쥐를 피해 끝까지 달리면 +300m! 300m마다 보스 등장! 보스가 나오면 총알이 자동으로 나가요. 보스의 불덩이를 피하면서 맞혀서 쓰러뜨리세요.</p>
+    <p style="font-size:14px">🃏 시작할 때 카드를 뽑아 최대 300m를 건너뛸 수 있어요. 🍖 고기 40개면 동굴이 열리고, 80개면 보스에게 바로 가요. 동굴에서 가시·구덩이·박쥐를 피해 끝까지 달리면 +300m! 300m마다 보스 등장! 보스가 나오면 총알이 자동으로 나가요. 보스의 불덩이를 피하면서 맞혀서 쓰러뜨리세요.</p>
     <label class="nick">내 이름 <input id="nk1" maxlength="10" placeholder="닉네임" autocomplete="off"></label>
     <button class="btn" id="go">시작!</button>
   </div>
@@ -80,6 +91,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
     <label class="nick">내 이름 <input id="nk2" maxlength="10" placeholder="닉네임" autocomplete="off"></label>
     <button class="btn" id="again">다시 하기</button>
     <div class="lb"><h3>명예의 전당</h3><ol class="lbl"></ol><p class="msg lbm">기록 불러오는 중…</p></div>
+  </div>
+
+  <div class="ov" id="cardov" hidden>
+    <h2 style="color:#ffd23f">카드를 한 장 골라요!</h2>
+    <p style="font-size:14px">꽝이면 0m부터, 운이 좋으면 100m나 300m를 건너뛰고 시작해요</p>
+    <div class="cards">
+      <button class="card" data-i="0" aria-label="첫 번째 카드"><span class="in"><span class="b">🦖</span><span class="f"></span></span></button>
+      <button class="card" data-i="1" aria-label="두 번째 카드"><span class="in"><span class="b">🦖</span><span class="f"></span></span></button>
+      <button class="card" data-i="2" aria-label="세 번째 카드"><span class="in"><span class="b">🦖</span><span class="f"></span></span></button>
+    </div>
   </div>
 
   <div class="ov" id="paused" hidden>
@@ -875,10 +896,29 @@ const wrap=$('wrap');
 wrap.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(mode==='cave'){caveJump();return}const r=wrap.getBoundingClientRect();touches.set(e.pointerId,e.clientX-r.left<r.width/2?0:innerWidth);upd()});
 wrap.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;const r=wrap.getBoundingClientRect();touches.set(e.pointerId,e.clientX-r.left<r.width/2?0:innerWidth);upd()});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>wrap.addEventListener(n,e=>{touches.delete(e.pointerId);upd()}));
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(mode==='cave'&&[' ','ArrowUp','w','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)caveJump();return}keys[e.key]=true;upd();if((e.key===' '||e.key==='Enter')&&state!=='play'&&document.activeElement.tagName!=='BUTTON')start();if(e.key==='p'||e.key==='Escape')togglePause()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(mode==='cave'&&[' ','ArrowUp','w','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)caveJump();return}keys[e.key]=true;upd();if(state==='cards'&&['1','2','3'].includes(e.key)){pickCard(+e.key-1);return}
+if((e.key===' '||e.key==='Enter')&&(state==='start'||state==='over')&&document.activeElement.tagName!=='BUTTON')start();if(e.key==='p'||e.key==='Escape')togglePause()});
 addEventListener('keyup',e=>{keys[e.key]=false;upd()});
 
-function start(){reset();state='play';last=0;$('start').hidden=true;$('over').hidden=true;$('paused').hidden=true}
+function start(){reset();state='cards';last=0;$('start').hidden=true;$('over').hidden=true;$('paused').hidden=true;
+  cardPicked=false;document.querySelectorAll('.card').forEach(c=>{c.classList.remove('flip','dim')});$('cardov').hidden=false;
+  setTimeout(()=>{const c=document.querySelector('.card');if(c)c.focus()},50)}
+const CARDS=[{k:0,ic:'💨',t:'꽝',d:'0m부터'},{k:100,ic:'🚀',t:'100m',d:'통과!'},{k:300,ic:'🌟',t:'300m',d:'통과!'}];
+let cardPicked=false;
+function pickCard(i){
+  if(state!=='cards'||cardPicked)return;cardPicked=true;
+  const q=Math.random(),win=q<.10?2:q<.45?1:0; // 300m 10% · 100m 35% · 꽝 55%
+  const rest=[0,1,2].filter(n=>n!==win).sort(()=>Math.random()-.5);
+  const els=[...document.querySelectorAll('.card')];
+  els.forEach((c,n)=>{const r=n===i?win:rest.pop();const it=CARDS[r];c.querySelector('.f').innerHTML='<b>'+it.ic+'</b>'+it.t+'<small>'+it.d+'</small>'});
+  els[i].classList.add('flip');
+  setTimeout(()=>els.forEach((c,n)=>{if(n!==i)c.classList.add('flip','dim')}),650);
+  setTimeout(()=>{$('cardov').hidden=true;state='play';last=0;const it=CARDS[win];
+    if(it.k){warpUp(it.k*12);flash=16;if(it.k>=300)nextBoss=Math.max(nextBoss,(Math.floor(score/BI)+1)*BI);
+      say(it.k>=300?'🌟 300m 통과! 첫 보스도 건너뛰어요':'🚀 100m 통과!')}
+    else say('💨 꽝! 0m부터 힘내요')},1700);
+}
+document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>pickCard(+c.dataset.i)));
 function togglePause(){if(state==='play'){state='pause';$('paused').hidden=false;$('resume').focus()}else if(state==='pause'){state='play';last=0;$('paused').hidden=true}}
 $('go').onclick=start;$('again').onclick=start;$('resume').onclick=togglePause;$('pause').onclick=togglePause;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')togglePause()});
