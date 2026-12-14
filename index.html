@@ -46,6 +46,40 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
 .btn:focus-visible,#pause:focus-visible{outline:3px solid #ffe066;outline-offset:3px}
 .keys{display:flex;gap:10px;font-size:14px;opacity:.8}
 .keys span{background:#ffffff1a;border-radius:10px;padding:6px 10px}
+.ov.scroll{justify-content:flex-start;overflow-y:auto;padding-top:max(28px,env(safe-area-inset-top));padding-bottom:28px}
+.rk{width:min(360px,100%);flex:none;background:#0d1b3d;border-radius:20px;overflow:hidden;color:#fff;text-align:center;box-shadow:0 8px 24px #0006}
+.rk-tabs{display:flex}.rk-tabs button{flex:1;min-height:44px;border:0;background:#0a1430;color:#9fb3e8;font:inherit;font-size:16px;cursor:pointer}
+.rk-tabs button.on{background:#14275a;color:#ffd23f}.rk-tabs button:focus-visible{outline:3px solid #ffd23f;outline-offset:-3px}
+.rk-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.rk-pages::-webkit-scrollbar{display:none}
+.rk-page{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:12px 12px 14px}
+.rk-page h3{margin:0;font-size:20px;font-weight:400;color:#ffd23f}
+.rk-sub{font-size:13px;color:#cfe0ff;margin:3px 0 8px}
+.cup{background:linear-gradient(90deg,#5a3218,#9a5e2e);color:#fff3dc;border-radius:12px;padding:8px 10px;font-size:14px;margin:0 0 8px;line-height:1.35}
+.stage{position:relative;height:196px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 50% 8%,#7cc0ff 0%,#2a64d0 38%,#0e2a78 72%,#081640 100%)}
+.stage::before{content:'';position:absolute;inset:0;background:conic-gradient(from 160deg at 50% -20%,transparent 0 8deg,rgba(255,255,255,.13) 8deg 13deg,transparent 13deg 22deg,rgba(255,255,255,.1) 22deg 26deg,transparent 26deg 34deg,rgba(255,255,255,.12) 34deg 39deg,transparent 39deg)}
+.stage::after{content:'';position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(#0b2a7a00,#0a1f5c)}
+.pod{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;align-items:flex-end;gap:4px;padding:0 6px;z-index:1}
+.pd{flex:1;max-width:112px;display:flex;flex-direction:column;align-items:center}
+.pd svg{width:86px;height:72px;display:block}
+.pd .nm{background:#fff;color:#111;border:1.5px solid #222;padding:2px 8px;font-size:15px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-46px;position:relative}
+.pd .sc{font-size:12px;color:#fff;margin:10px 0 11px;text-shadow:0 1px 2px #0008}
+.pd .ped{position:relative;width:92%;border-radius:0 0 10px 10px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#0006}
+.pd .ped::before{content:'';position:absolute;left:0;right:0;top:-8px;height:16px;border-radius:50%;background:inherit;filter:brightness(1.15)}
+.p1 .ped{height:52px;background:linear-gradient(90deg,#c9962a,#f8d86a 45%,#c08a22)}
+.p2 .ped{height:38px;background:linear-gradient(90deg,#9aa3ad,#eef1f4 45%,#8d969f)}
+.p3 .ped{height:28px;background:linear-gradient(90deg,#b06a3f,#f0b48c 45%,#a2603a)}
+.pd.empty .nm{color:#999}
+.coffee{font-size:12px;margin-left:2px}
+.rk-list{list-style:none;margin:10px 0 0;padding:0;text-align:left}
+.rk-list li{display:grid;grid-template-columns:2.3em minmax(0,1fr) auto;gap:1px 8px;padding:7px 4px;border-bottom:1px solid #ffffff14;font-size:15px}
+.rk-list li:last-child{border:0}.rk-list .r{color:#9fb3e8}.rk-list .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk-list .s{white-space:nowrap;color:#cfe0ff}
+.rk-list .tn{grid-column:2/4;font-size:12.5px;color:#ffb36b}
+.rk-list li.me{background:#2fbf7122;border-radius:8px}
+.rk-last{font-size:12.5px;color:#cfe0ff;margin:10px 0 0;line-height:1.4}
+.rk-me{font-size:13.5px;color:#9fe3b0;margin:8px 0 0}
+.rk-msg{font-size:13px;color:#cfe0ff;margin:8px 0 0}
+.rk-dots{display:flex;justify-content:center;gap:7px;padding:0 0 10px}.rk-dots i{width:8px;height:8px;border-radius:50%;background:#ffffff40}.rk-dots i.on{background:#ffd23f}
+.rk-close{margin-top:4px}
 .lb{width:min(300px,100%);background:#ffffff14;border-radius:16px;padding:10px 14px;text-align:start}
 .lb h3{margin:0 0 6px;font-size:18px;font-weight:400;color:#ffe066;text-align:center}
 .lb ol{margin:0;padding:0;list-style:none;max-height:28dvh;overflow-y:auto}
@@ -82,15 +116,28 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
     <p style="font-size:14px">🃏 시작할 때 카드를 뽑아 최대 300m를 건너뛸 수 있어요. 🍖 고기 40개면 동굴이 열리고, 80개면 보스에게 바로 가요. 동굴에서 가시·구덩이·박쥐를 피해 끝까지 달리면 +300m! 300m마다 보스 등장! 보스가 나오면 총알이 자동으로 나가요. 보스의 불덩이를 피하면서 맞혀서 쓰러뜨리세요.</p>
     <label class="nick">내 이름 <input id="nk1" maxlength="10" placeholder="닉네임" autocomplete="off"></label>
     <button class="btn" id="go">시작!</button>
+    <button class="btn" id="rkopen" style="background:#14275a;color:#ffd23f;box-shadow:0 5px 0 #0a1430">🏆 랭킹 보기</button>
   </div>
 
-  <div class="ov" id="over" hidden>
+  <div class="ov scroll" id="over" hidden>
     <h2 id="taunt">으앙, 떨어졌다!</h2>
     <div class="big"><span id="fs">0</span> m</div>
     <p id="fb">최고 기록 0 m</p>
     <label class="nick">내 이름 <input id="nk2" maxlength="10" placeholder="닉네임" autocomplete="off"></label>
     <button class="btn" id="again">다시 하기</button>
-    <div class="lb"><h3>명예의 전당</h3><ol class="lbl"></ol><p class="msg lbm">기록 불러오는 중…</p></div>
+    <div class="rk" id="rk">
+      <div class="rk-tabs" role="tablist"><button class="on" data-p="0">이번 주</button><button data-p="1">이번 달</button></div>
+      <div class="rk-pages" id="rkpages">
+        <section class="rk-page" id="rkw" aria-label="주간 랭킹"></section>
+        <section class="rk-page" id="rkm" aria-label="월간 랭킹"></section>
+      </div>
+      <div class="rk-dots"><i class="on"></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="ov scroll" id="rankov" hidden>
+    <div id="rkhome"></div>
+    <button class="btn rk-close" id="rkclose">닫기</button>
   </div>
 
   <div class="ov" id="cardov" hidden>
@@ -320,7 +367,7 @@ function warpUp(D){
 }
 // ---------- cave side-scroller ----------
 function buildMarks(){
-  if(marksOn)return;const rs=(rows||[]).filter(r=>r.id!==uid&&r.best>0);
+  if(marksOn)return;const rs=((RK.week&&RK.week.length)?RK.week:(rows||[])).filter(r=>r.id!==uid&&r.best>0);
   const mine=Math.max(best||0,myBest||0);
   if(!rs.length&&!(mine>0))return;
   marksOn=true;marks=rs.map((r,i)=>({nick:r.nick||'익명 공룡',best:r.best,rank:(rows.indexOf(r)+1),me:false}));
@@ -569,6 +616,7 @@ function die(){
   if(score>best){best=score;try{localStorage.setItem('dinoJumpBest',best)}catch(e){}}
   $('hb').textContent=best;$('fs').textContent=score;
   $('fb').textContent=score>=best&&score>0?'신기록이에요! 🦖':'최고 기록 '+best+' m';
+  renderRanks();$('over').scrollTop=0;
   $('over').hidden=false;$('again').focus();
   submit(score);
 }
@@ -577,32 +625,110 @@ function die(){
 let db=null,uid=null,myBest=0,rows=[],nick='';
 try{nick=localStorage.getItem('dinoJumpNick')||''}catch(e){}
 const nks=[$('nk1'),$('nk2')];nks.forEach(i=>{i.value=nick;i.addEventListener('input',()=>{nick=i.value.trim().slice(0,10);nks.forEach(o=>{if(o!==i)o.value=i.value});try{localStorage.setItem('dinoJumpNick',nick)}catch(e){}});
-  i.addEventListener('change',()=>{if(db&&uid&&myBest>0)save(myBest)})});
-function msg(t){document.querySelectorAll('.lbm').forEach(m=>{m.textContent=t;m.hidden=!t})}
-function render(){
-  document.querySelectorAll('.lbl').forEach(ol=>{ol.textContent='';
-    rows.forEach((r,i)=>{const li=document.createElement('li');if(r.id===uid)li.className='me';
-      const a=document.createElement('span');a.className='r';a.textContent=(i+1)+'.';
-      const n=document.createElement('span');n.className='n';n.textContent=r.nick||'익명 공룡';
-      const s=document.createElement('span');s.className='s';s.textContent=r.best+' m';
-      li.append(a,n,s);ol.append(li)})});
-  if(db)msg(rows.length?'':'아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!');
+  i.addEventListener('change',saveAll)});
+function msg(t){if(window.__RANK_SAMPLE)return;rkStatus=t;renderRanks()}
+// ---------- 주간 / 월간 랭킹 (한국시간 기준) ----------
+const RK={week:[],month:[],lastWeek:[],lastMonth:[]};
+const RANK_TAUNT={4:'메달 냄새만 맡고 왔네 🥲',5:'딱 중간. 존재감도 딱 중간 😐',6:'6위… 올라갈 생각은 있는 거지? 🤔',7:'럭키세븐? 운은 여기까지 🍀',8:'8위, 팔자려니 해 😮‍💨',9:'9위… 구경만 하다 끝남 👀',10:'턱걸이 10위, 손 떨리는 거 다 보여 🫣'};
+function kst(t){return new Date((t??Date.now())+9*3600e3)}
+function weekStart(t){const d=kst(t),dow=(d.getUTCDay()+6)%7;return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-dow)-9*3600e3}
+function weekKey(t){return 'w'+new Date(weekStart(t)+9*3600e3).toISOString().slice(0,10)}
+function monthKey(t){return 'm'+kst(t).toISOString().slice(0,7)}
+function prevWeekKey(){return weekKey(weekStart()-1)}
+function prevMonthKey(){const d=kst();return monthKey(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)-9*3600e3-1)}
+function left(ms){const h=Math.max(0,Math.floor(ms/3600e3)),d=Math.floor(h/24);return d?d+'일 '+(h%24)+'시간':h?h+'시간 '+Math.floor(ms%3600e3/60e3)+'분':Math.max(1,Math.floor(ms/60e3))+'분'}
+function monthEnd(){const d=kst();return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)-9*3600e3}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function wreath(c1,c2){ // 월계관: 아래에서 양옆으로 감싸 올라가는 두 가지, 위는 열림
+  const cx=43,cy=38,R=26,P=(t,r,sd)=>[cx-sd*Math.cos(t)*r,cy+Math.sin(t)*r];let l='';
+  for(const sd of [-1,1]){const a=P(112*Math.PI/180,R,sd),b=P(180*Math.PI/180,R,sd),c=P(244*Math.PI/180,R,sd);
+    l+='<path d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+' Q'+(cx+sd*R*1.12).toFixed(1)+' '+(cy).toFixed(1)+' '+c[0].toFixed(1)+' '+c[1].toFixed(1)+'" stroke="'+c2+'" stroke-width="2" fill="none"/>';
+    for(let i=0;i<8;i++){const td=112+i*18,t=td*Math.PI/180,out=i%2,r=R+(out?4.5:-3.5),[x,y]=P(t,r,sd),ry=8.2-i*.35;
+      const deg=(sd<0?td:180-td)+(out?28:-28);
+      l+='<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="3.4" ry="'+ry.toFixed(1)+'" transform="rotate('+deg.toFixed(0)+' '+x.toFixed(1)+' '+y.toFixed(1)+')" fill="'+(out?c1:c2)+'" stroke="#0003" stroke-width=".6"/>'}}
+  l+='<path d="M'+(cx-7)+' '+(cy+R+1)+' Q'+cx+' '+(cy+R-5)+' '+(cx+7)+' '+(cy+R+1)+'" stroke="'+c2+'" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 86 72" aria-hidden="true">'+l+'</svg>'}
+const WR=[['#f8d86a','#c9962a'],['#eef1f4','#9aa3ad'],['#f0b48c','#b06a3f']];
+function podium(rows,coffee){
+  const stage=el('div','stage'),pod=el('div','pod');stage.append(pod);
+  for(const i of [1,0,2]){const r=rows[i],pd=el('div','pd p'+(i+1)+(r?'':' empty'));
+    pd.insertAdjacentHTML('beforeend',wreath(WR[i][0],WR[i][1]));
+    const nm=el('div','nm',r?r.nick:'비어 있음');if(r&&coffee)nm.append(el('span','coffee','☕'));
+    pd.append(nm,el('div','sc',r?r.best+' m':' '),el('div','ped',String(i+1)));pod.append(pd)}
+  return stage;
 }
-function save(v){
-  return db.save(nick||'익명 공룡',v).catch(()=>msg('기록을 올리지 못했어요. 인터넷 연결을 확인해 주세요.'));
+function rankList(rows,meId){
+  const ol=el('ol','rk-list');
+  for(let i=3;i<Math.min(10,rows.length);i++){const r=rows[i],li=el('li',r.id===meId?'me':'');
+    li.append(el('span','r',(i+1)+'위'),el('span','n',r.nick),el('span','s',r.best+' m'),el('span','tn',RANK_TAUNT[i+1]||''));ol.append(li)}
+  return ol;
+}
+function myLine(rows,meId){const i=rows.findIndex(r=>r.id===meId);if(i<0)return null;return el('p','rk-me','내 순위: '+(i+1)+'위 · '+rows[i].best+' m')}
+function renderRanks(){
+  const meId=uid||(window.__RANK_SAMPLE&&window.__RANK_SAMPLE.me),now=Date.now(),mo=kst().getUTCMonth()+1;
+  const w=$('rkw'),m=$('rkm');if(!w||!m)return;w.textContent='';m.textContent='';
+  w.append(el('h3','','🏆 이번 주 랭킹'),el('p','rk-sub','매주 월요일 0시 리셋 · 남은 시간 '+left(weekStart(now)+7*864e5-now)),podium(RK.week,false),rankList(RK.week,meId));
+  const mw=myLine(RK.week,meId);if(mw)w.append(mw);
+  if(RK.lastWeek.length)w.append(el('p','rk-last','지난주 🥇'+RK.lastWeek.slice(0,3).map((r,i)=>(i?(i===1?' 🥈':' 🥉'):'')+r.nick).join('')));
+  if(!RK.week.length)w.append(el('p','rk-msg','이번 주 첫 기록의 주인공이 되어 보세요!'));
+  m.append(el('h3','','📅 '+mo+'월 랭킹'),el('p','rk-sub',mo+'월 말일 자정 마감 · 남은 시간 '+left(monthEnd()-now)),
+    el('div','cup','☕ '+mo+'월 1·2·3위에게 아메리카노 쿠폰을 드려요!'),podium(RK.month,true),rankList(RK.month,meId));
+  const mm=myLine(RK.month,meId);if(mm)m.append(mm);
+  if(RK.lastMonth.length)m.append(el('p','rk-last','지난달 ☕ 쿠폰 수상: '+RK.lastMonth.slice(0,3).map((r,i)=>(i+1)+'위 '+r.nick).join(' · ')));
+  if(!RK.month.length)m.append(el('p','rk-msg','이번 달 첫 기록의 주인공이 되어 보세요!'));
+  if(rkStatus){const p=el('p','rk-msg',rkStatus);w.append(p);m.append(p.cloneNode(true))}
+}
+let rkStatus='기록 불러오는 중…';
+{const pages=$('rkpages'),tabs=[...document.querySelectorAll('.rk-tabs button')],dots=[...document.querySelectorAll('.rk-dots i')];
+ const setOn=i=>{tabs.forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-selected',n===i)});dots.forEach((d,n)=>d.classList.toggle('on',n===i))};
+ tabs.forEach((b,i)=>b.addEventListener('click',()=>{pages.scrollTo({left:i*pages.clientWidth,behavior:'smooth'});setOn(i)}));
+ pages.addEventListener('scroll',()=>setOn(Math.round(pages.scrollLeft/Math.max(1,pages.clientWidth))),{passive:true});
+ pages.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const i=e.key==='ArrowRight'?1:0;pages.scrollTo({left:i*pages.clientWidth,behavior:'smooth'});setOn(i);e.stopPropagation()}});
+ pages.tabIndex=0;
+ // 랭킹 패널은 하나: 게임오버 화면과 '랭킹 보기' 화면 사이를 옮겨 다님
+ $('rkopen').addEventListener('click',()=>{renderRanks();$('rkhome').append($('rk'));$('start').hidden=true;$('rankov').hidden=false});
+ $('rkclose').addEventListener('click',()=>{$('over').append($('rk'));$('rankov').hidden=true;$('start').hidden=false});
+}
+function render(){
+  if(db)rkStatus='';renderRanks();
+}
+let myW=0,myM=0,curW='',curM='',unW=null,unM=null;
+const fail=()=>msg('기록을 올리지 못했어요. 인터넷 연결을 확인해 주세요.');
+function save(v){return db.save(nick||'익명 공룡',v).catch(fail)}
+function saveAll(){ // 닉네임을 바꿨을 때: 가진 기록 모두 새 이름으로
+  if(!db||!uid)return;const n=nick||'익명 공룡';
+  if(myBest>0)db.save(n,myBest).catch(fail);
+  if(myW>0&&db.saveCol)db.saveCol('rank_'+curW,n,myW).catch(fail);
+  if(myM>0&&db.saveCol)db.saveCol('rank_'+curM,n,myM).catch(fail);
 }
 function submit(v){
-  if(!db||!uid||!(v>myBest))return;
-  myBest=v;save(v);
+  if(!db||!uid||!(v>0))return;checkPeriod();const n=nick||'익명 공룡';
+  if(v>myBest){myBest=v;save(v)}
+  if(db.saveCol&&v>myW){myW=v;db.saveCol('rank_'+curW,n,v).catch(fail)}
+  if(db.saveCol&&v>myM){myM=v;db.saveCol('rank_'+curM,n,v).catch(fail)}
 }
+const normRows=list=>list.map(x=>({id:x.id,nick:String(x.nick||'').slice(0,10)||'익명 공룡',best:Math.max(0,Math.floor(+x.best||0))}));
+function checkPeriod(){ // 주·월이 바뀌면 새 기록판으로 다시 연결 (앱을 켜 둔 채 월요일 0시를 넘겨도)
+  if(!db||!db.watchCol||window.__RANK_SAMPLE)return;
+  const w=weekKey(),m=monthKey();
+  if(w!==curW){curW=w;myW=0;if(unW)unW();RK.week=[];
+    unW=db.watchCol('rank_'+w,l=>{clearTimeout(lbT);RK.week=normRows(l);rkStatus='';renderRanks()},()=>msg('주간 기록을 불러오지 못했어요.'));
+    db.mineCol('rank_'+w).then(d=>{if(d)myW=Math.max(myW,+d.best||0)}).catch(()=>{});
+    db.topCol('rank_'+prevWeekKey(),3).then(l=>{RK.lastWeek=normRows(l);renderRanks()}).catch(()=>{})}
+  if(m!==curM){curM=m;myM=0;if(unM)unM();RK.month=[];
+    unM=db.watchCol('rank_'+m,l=>{RK.month=normRows(l);renderRanks()},()=>msg('월간 기록을 불러오지 못했어요.'));
+    db.mineCol('rank_'+m).then(d=>{if(d)myM=Math.max(myM,+d.best||0)}).catch(()=>{});
+    db.topCol('rank_'+prevMonthKey(),3).then(l=>{RK.lastMonth=normRows(l);renderRanks()}).catch(()=>{})}
+}
+setInterval(checkPeriod,60000);
 const lbT=setTimeout(()=>{if(!db)msg('지금은 공유 기록을 불러올 수 없어요. 게임은 그대로 할 수 있어요.')},12000);
 window.__lbInit=api=>{
   db=api;uid=api.uid;
   api.mine().then(d=>{if(d){myBest=Math.max(myBest,+d.best||0);
     if(!nick&&d.nick){nick=String(d.nick).slice(0,10);nks.forEach(i=>i.value=nick)}}}).catch(()=>{});
-  api.watch(list=>{clearTimeout(lbT);
-    rows=list.map(x=>({id:x.id,nick:String(x.nick||'').slice(0,10),best:Math.max(0,Math.floor(+x.best||0))}));render()},
+  api.watch(list=>{clearTimeout(lbT);rows=normRows(list);render()},
     ()=>{clearTimeout(lbT);msg('공유 기록을 불러오지 못했어요.')});
+  checkPeriod();
 };
 window.__lbFail=()=>{clearTimeout(lbT);msg('지금은 공유 기록을 불러올 수 없어요. 게임은 그대로 할 수 있어요.')};
 if(window.__lbApi)window.__lbInit(window.__lbApi);
@@ -925,6 +1051,8 @@ function togglePause(){clearInput();if(state==='play'){state='pause';$('paused')
 $('go').onclick=start;$('again').onclick=start;$('resume').onclick=togglePause;$('pause').onclick=togglePause;
 document.addEventListener('visibilitychange',()=>{clearInput();if(document.hidden&&state==='play')togglePause()});
 
+if(window.__RANK_SAMPLE){const S=window.__RANK_SAMPLE;for(const k of ['week','month','lastWeek','lastMonth'])RK[k]=S[k]||[];rkStatus='※ 예시 데이터예요 (실제 순위는 GitHub 게임에서)'}
+renderRanks();
 reset();requestAnimationFrame(loop);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 if('serviceWorker' in navigator){let re=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(re||state==='play')return;re=true;location.reload()})}
@@ -941,7 +1069,12 @@ try{
   const api={uid,
     mine:()=>F.getDoc(me).then(s=>s.exists()?s.data():null),
     watch:(cb,err)=>F.onSnapshot(F.query(F.collection(fs,'scores'),F.orderBy('best','desc'),F.limit(10)),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),err),
-    save:(n,b)=>F.setDoc(me,{nick:String(n).slice(0,10),best:Math.floor(b),at:F.serverTimestamp()})};
+    save:(n,b)=>F.setDoc(me,{nick:String(n).slice(0,10),best:Math.floor(b),at:F.serverTimestamp()}),
+    // 주간(rank_w월요일날짜)·월간(rank_m연-월) 기록
+    watchCol:(col,cb,err)=>F.onSnapshot(F.query(F.collection(fs,col),F.orderBy('best','desc'),F.limit(10)),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),err),
+    topCol:(col,n)=>F.getDocs(F.query(F.collection(fs,col),F.orderBy('best','desc'),F.limit(n))).then(s=>s.docs.map(d=>({id:d.id,...d.data()}))),
+    mineCol:col=>F.getDoc(F.doc(fs,col,uid)).then(s=>s.exists()?s.data():null),
+    saveCol:(col,n,b)=>F.setDoc(F.doc(fs,col,uid),{nick:String(n).slice(0,10),best:Math.floor(b),at:F.serverTimestamp()})};
   window.__lbApi=api;if(window.__lbInit)window.__lbInit(api);
 }catch(e){console.warn('leaderboard',e);if(window.__lbFail)window.__lbFail()}
 </script>
