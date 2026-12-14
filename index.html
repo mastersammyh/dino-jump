@@ -47,6 +47,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
 .keys{display:flex;gap:10px;font-size:14px;opacity:.8}
 .keys span{background:#ffffff1a;border-radius:10px;padding:6px 10px}
 .ov.scroll{justify-content:flex-start;overflow-y:auto;padding-top:max(28px,env(safe-area-inset-top));padding-bottom:28px}
+.ov.scroll>:first-child{margin-top:auto}.ov.scroll>:last-child{margin-bottom:auto}
 .rk{width:min(360px,100%);flex:none;background:#0d1b3d;border-radius:20px;overflow:hidden;color:#fff;text-align:center;box-shadow:0 8px 24px #0006}
 .rk-tabs{display:flex}.rk-tabs button{flex:1;min-height:44px;border:0;background:#0a1430;color:#9fb3e8;font:inherit;font-size:16px;cursor:pointer}
 .rk-tabs button.on{background:#14275a;color:#ffd23f}.rk-tabs button:focus-visible{outline:3px solid #ffd23f;outline-offset:-3px}
@@ -70,10 +71,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jua,"Apple SD 
 .p3 .ped{height:28px;background:linear-gradient(90deg,#b06a3f,#f0b48c 45%,#a2603a)}
 .pd.empty .nm{color:#999}
 .coffee{font-size:12px;margin-left:2px}
-.rk-list{list-style:none;margin:10px 0 0;padding:0;text-align:left}
-.rk-list li{display:grid;grid-template-columns:2.3em minmax(0,1fr) auto;gap:1px 8px;padding:7px 4px;border-bottom:1px solid #ffffff14;font-size:15px}
-.rk-list li:last-child{border:0}.rk-list .r{color:#9fb3e8}.rk-list .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk-list .s{white-space:nowrap;color:#cfe0ff}
-.rk-list .tn{grid-column:2/4;font-size:12.5px;color:#ffb36b}
+.rk-list{list-style:none;margin:10px 0 0;padding:0;text-align:center}
+.rk-list li{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:10px;row-gap:2px;padding:8px 6px;border-bottom:1px solid #ffffff14;font-size:15px}
+.rk-list li:last-child{border:0}.rk-list .r{color:#9fb3e8}.rk-list .n{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk-list .s{white-space:nowrap;color:#cfe0ff}
+.rk-list .tn{flex-basis:100%;font-size:12.5px;color:#ffb36b}
 .rk-list li.me{background:#2fbf7122;border-radius:8px}
 .rk-last{font-size:12.5px;color:#cfe0ff;margin:10px 0 0;line-height:1.4}
 .rk-me{font-size:13.5px;color:#9fe3b0;margin:8px 0 0}
