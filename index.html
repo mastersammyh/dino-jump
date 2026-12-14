@@ -251,7 +251,8 @@ function step(k){
     if(b.dead){b.vy=(b.vy||0)+.5*k;b.y+=b.vy*k;continue}
     b.x+=b.vx*k;b.flap+=.2*k;if(b.x<-60)b.x=W+10;if(b.x>W+60)b.x=-50;
     if(dino.x+dino.w-8>b.x&&dino.x+8<b.x+44&&dino.y+dino.h>b.y+4&&dino.y<b.y+26){
-      if(shieldT>0){b.dead=true;puff(b.x+22,b.y+10,'#c98bd6')}
+      if(rageT>0){b.dead=true;smash(b.x+22,b.y+10,12,true)}
+      else if(shieldT>0){b.dead=true;puff(b.x+22,b.y+10,'#c98bd6')}
       else if(dino.vy>0&&prevBottom<=b.y+14){b.dead=true;dino.vy=JUMP*1.1;puff(b.x+22,b.y+10,'#c98bd6')}
       else if(guard){useGuard();b.dead=true;puff(b.x+22,b.y+10,'#c98bd6')}
       else{dino.vy=Math.max(dino.vy,4);return die()}
@@ -315,7 +316,8 @@ function step(k){
   parts=parts.filter(q=>q.l>0);
   const fl=boss&&plats.find(p=>p.t==='f');
   if(fl&&dino.y+dino.h>fl.y){dino.y=fl.y-dino.h;dino.vy=arenaJump()}
-  if(dino.y>H+20){if(fairy){fairy=0;rescueT=45;dino.y=H+20;say('🧚 요정이 끌어올려 줬어요!');return}die()}
+  if(dino.y>H+20&&rageT>0){dino.y=H+20;dino.vy=-17;dino.squash=1;shake=Math.max(shake,8);rings.push({x:dino.x+dino.w/2,y:H-4,r:10,l:20,w:6});for(let i=0;i<16;i++)parts.push({x:dino.x+dino.w/2,y:H-6,vx:(Math.random()-.5)*7,vy:-Math.random()*5,l:26,c:i%2?'#ffd23f':'#ff7a2f'});say('😡 분노 점프! 떨어져도 다시 솟구쳐요')}
+  else if(dino.y>H+20){if(fairy){fairy=0;rescueT=45;dino.y=H+20;say('🧚 요정이 끌어올려 줬어요!');return}die()}
 }
 function say(t){toast=t;toastT=100}
 const BOSSES=[['티라노 대왕','#c0503a','#6e2418'],['화산 거북','#5f8a3a','#2f4a1c'],['번개 익룡왕','#6a5cd6','#2f2380'],['얼음 매머드','#8fc3e0','#3d6f93'],['그림자 렉스','#3b3550','#15121f']];
@@ -334,7 +336,7 @@ function killBoss(){
   nextBoss=(Math.floor(score/BI)+1)*BI;
   say('보스 격파! 🏆 '+b.name);
 }
-const ITEMS=[{n:'보호막',ic:'🛡️',c:'#5ee0ff',d:'한 번 막아줘요 (최대 1개)'},{n:'분노의 공룡',ic:'😡',c:'#ff6b5e',d:'4초: 운석 무시·점프 2배·속도 1.5배'},{n:'고기 10개',ic:'🍖',c:'#ffb36b',d:'고기 +10개'},{n:'요정',ic:'🧚',c:'#ffc4ec',d:'떨어지면 한 번 구해줘요'},{n:'꽝',ic:'💨',c:'#9aa0a6',d:'다음 기회에!'}];
+const ITEMS=[{n:'보호막',ic:'🛡️',c:'#5ee0ff',d:'한 번 막아줘요 (최대 1개)'},{n:'분노의 공룡',ic:'😡',c:'#ff6b5e',d:'4초 무적·점프 2배·속도 1.5배'},{n:'고기 10개',ic:'🍖',c:'#ffb36b',d:'고기 +10개'},{n:'요정',ic:'🧚',c:'#ffc4ec',d:'떨어지면 한 번 구해줘요'},{n:'꽝',ic:'💨',c:'#9aa0a6',d:'다음 기회에!'}];
 function startRoulette(){
   const q=Math.random(),res=q<.34?0:q<.52?1:q<.86?2:q<.90?3:4,total=20+res; // 보호막 34% · 신발 18% · 고기10 34% · 요정 4% · 꽝 10%
   roul={i:0,res,total,step:0,next:4,t:0,done:0};state='item';
