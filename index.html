@@ -170,12 +170,12 @@ let best=0;try{best=+localStorage.getItem('dinoJumpBest')||0}catch(e){}
 $('hb').textContent=best;
 
 const G=0.38,JUMP=-11.2,SPRING=-19,PW=62,PH=13;
-const BI=300,ARENA_JUMP=-8.3,SHOE_JUMP=-15.5;let shake=0,rings=[],pops=[],rageRockT=0,rageHits=0,rageT=0,dim=0,marks=[],marksOn=false,flyers=[],guard=0,fairy=0,fair={x:0,y:0},fitems=[],rescueT=0;const MEAT_GOAL=40,MEAT_BOSS=80;let meat=[],meatN=0,caveReady=false,cave=null,mode='up',cv2=null,trans=null,regen=false,shoeN=0,warnT=0,roul=null,dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
+const BI=300,ARENA_JUMP=-8.3,SHOE_JUMP=-15.5;let ritems=[],shake=0,rings=[],pops=[],rageRockT=0,rageHits=0,rageT=0,dim=0,marks=[],marksOn=false,flyers=[],guard=0,fairy=0,fair={x:0,y:0},fitems=[],rescueT=0;const MEAT_GOAL=40,MEAT_BOSS=80;let meat=[],meatN=0,caveReady=false,cave=null,mode='up',cv2=null,trans=null,regen=false,shoeN=0,warnT=0,roul=null,dmg=[],boss=null,nextBoss=BI,bullets=[],fballs=[],fireT=0,portals=[],shieldT=0,revT=0,flash=0,toast='',toastT=0,rocks=[],rockT=0,dino,plats,birds,camY,maxH,score,state='start',input=0,keys={},touches=new Map(),last=0,parts=[];
 
 function reset(){
   dino={x:W/2-20,y:H-120,w:40,h:42,vx:0,vy:JUMP,face:1,squash:0};
   meat=[];meatN=0;caveReady=false;cave=null;mode='up';cv2=null;trans=null;
-  guard=0;fairy=0;fitems=[];rescueT=0;marks=[];marksOn=false;flyers=[];
+  guard=0;fairy=0;fitems=[];ritems=[];rescueT=0;marks=[];marksOn=false;flyers=[];
   plats=[];birds=[];parts=[];rocks=[];rockT=120;boss=null;nextBoss=BI;bullets=[];dmg=[];shoeN=0;rageT=0;shake=0;rings=[];pops=[];rageHits=0;warnT=0;roul=null;regen=false;fballs=[];fireT=0;portals=[];shieldT=0;revT=0;flash=0;toastT=0;camY=0;maxH=0;score=0;
   plats.push({x:W/2-PW/2,y:H-60,t:'n',vx:0});
   let y=H-60;while(y>-H){y-=gap();addPlat(y)}
@@ -188,6 +188,7 @@ function addPlat(y){
   const p={al:regen?0:1,x:Math.random()*(W-PW),y,t,vx:t==='m'?(Math.random()<.5?-1:1)*(1+Math.min(2,s/800)):0,spring:t==='n'&&Math.random()<.08,gone:false,fall:0};
   plats.push(p);
   if(!boss&&caveReady&&!cave&&score>20){p.t='n';p.vx=0;p.spring=false;p.x=Math.max(30,Math.min(W-PW-30,p.x));cave={p,x:p.x+PW/2,y:p.y,a:0};return}
+  if(!boss&&rageT<=0&&!ritems.length&&score>40&&nextBoss-score>RAGE_NEAR+40&&Math.random()<.01)ritems.push({x:Math.max(20,Math.min(W-20,p.x+PW/2)),y:p.y-34,a:Math.random()*6});
   if(!boss&&!fairy&&!fitems.length&&score>60&&Math.random()<.012)fitems.push({x:Math.max(20,Math.min(W-20,p.x+PW/2)),y:p.y-34,a:Math.random()*6});
   if(!boss&&Math.random()<.2){const n=2+Math.floor(Math.random()*2),cx=Math.max(12+(n-1)*10,Math.min(W-12-(n-1)*10,p.x+PW/2));
     for(let i=0;i<n;i++)meat.push({x:cx+(i-(n-1)/2)*20,y:p.y-26-Math.sin(i/(n-1)*Math.PI)*16,b:Math.random()*6})}
@@ -204,6 +205,8 @@ function step(k){
     return}
   {const dx0=dino.x+dino.w/2,dy0=dino.y+dino.h/2;
    for(const f of fitems)if((f.x-dx0)**2+(f.y-dy0)**2<30**2){f.got=true;getFairy()}
+   for(const f of ritems)if((f.x-dx0)**2+(f.y-dy0)**2<30**2){f.got=true;startRage()}
+   ritems=ritems.filter(f=>!f.got&&f.y<H+40);
    fitems=fitems.filter(f=>!f.got&&f.y<H+40)}
   if(!marksOn)buildMarks();passMarks();
   for(const f of flyers){f.x+=f.vx*k;f.y+=f.vy*k;f.vy+=.35*k;f.r+=f.vr*k;f.l-=k}flyers=flyers.filter(f=>f.l>0&&f.y<H+60&&f.x>-200&&f.x<W+200);
@@ -219,6 +222,7 @@ function step(k){
   dino.vx+=(inp*5.6*(rageT>0?1.5:1)-dino.vx)*Math.min(1,.18*k);
   if(inp)dino.face=inp;
   shake*=Math.pow(.82,k);if(shake<.3)shake=0;for(const o of rings){o.r+=4.2*k;o.l-=k}rings=rings.filter(o=>o.l>0);for(const o of pops){o.y-=1.1*k;o.l-=k}pops=pops.filter(o=>o.l>0);
+  if(rageT>0&&!boss&&nextBoss-score<=RAGE_NEAR){rageT=0;say('⚠ 보스가 가까워요! 분노가 풀렸어요');shieldT=Math.max(shieldT,45);onRageEnd()}
   if(shieldT>0)shieldT-=k;if(rageT>0){rageT-=k;if(rageT<=0){say('😤 분노가 가라앉았어요');shieldT=Math.max(shieldT,45);onRageEnd()}if(Math.random()<.3)parts.push({x:dino.x+dino.w/2+(Math.random()-.5)*20,y:dino.y+4,vx:(Math.random()-.5),vy:-1.5,l:18,c:'rgba(255,255,255,.7)'})}if(warnT>0)warnT-=k;
   for(const q of plats){if(q.fadeOut)q.al=Math.max(0,(q.al??1)-.045*k);else if(q.al<1)q.al=Math.min(1,q.al+.035*k)}if(revT>0)revT-=k;if(flash>0)flash-=k;if(toastT>0)toastT-=k;
   for(const q of portals){q.a+=.08*k;if(boss)continue;
@@ -301,7 +305,7 @@ function step(k){
   const line=H*.42;
   if(boss){const ceil=hpTop+80+36+110;if(dino.y<ceil){dino.y=ceil;if(dino.vy<0)dino.vy=1}}
   else if(dino.y<line){const d=line-dino.y;dino.y=line;camY+=d;maxH+=d;
-    for(const p of plats)p.y+=d;for(const b of birds)b.y+=d;for(const m of rocks)if(m.warn<=0)m.y+=d*.5;for(const q of portals)q.y+=d;for(const m of meat)m.y+=d;for(const f of fitems)f.y+=d;for(const q of parts)q.y+=d;for(const u of bullets)u.y+=d;for(const f of fballs)f.y+=d*.4}
+    for(const p of plats)p.y+=d;for(const b of birds)b.y+=d;for(const m of rocks)if(m.warn<=0)m.y+=d*.5;for(const q of portals)q.y+=d;for(const m of meat)m.y+=d;for(const f of fitems)f.y+=d;for(const f of ritems)f.y+=d;for(const q of parts)q.y+=d;for(const u of bullets)u.y+=d;for(const f of fballs)f.y+=d*.4}
   score=Math.floor(maxH/12);$('sc').textContent=score;
   plats=plats.filter(p=>!(p.fadeOut&&p.al<=0)&&(p.t==='f'?p.y<H+200:p.y<H+40));birds=birds.filter(b=>b.y<H+60);
   let top=Math.min(...plats.filter(p=>!p.gone).map(p=>p.y));
@@ -318,7 +322,7 @@ const BOSSES=[['티라노 대왕','#c0503a','#6e2418'],['화산 거북','#5f8a3a
 function spawnBoss(){
   const lvl=Math.max(1,Math.round(nextBoss/BI)),kind=BOSSES[(lvl-1)%BOSSES.length],hp=12+lvl*6;
   boss={kind:(lvl-1)%BOSSES.length,x:W/2,y:-70,w:96,h:72,vx:1.5,dirT:60,t:0,fT:70,hp,max:hp,lvl,name:kind[0],c1:kind[1],c2:kind[2],in:false,hit:0};
-  rocks=[];portals=[];birds=[];meat=[];cave=null;fitems=[];
+  rocks=[];portals=[];birds=[];meat=[];cave=null;fitems=[];ritems=[];
   for(const q of plats)q.fadeOut=true;
   const fy=Math.min(H-70,Math.max(dino.y+dino.h+36,H*.5));
   plats.push({x:0,y:fy,ty:H-70,t:'f',vx:0,w:W,al:0});
@@ -342,7 +346,7 @@ function rouletteStep(k){
     roul=null;regen=true;state='play';last=0;
     plats=plats.filter(p=>p.t==='f');
     if(r.res===0){if(guard)say('🛡️ 보호막은 이미 있어요');else{guard=1;say('🛡️ 보호막! 한 번 막아줘요')}}
-    else if(r.res===1){rageT=240;flash=10;say('😡 분노의 공룡! 4초 동안 폭주')}
+    else if(r.res===1){startRage()}
     else if(r.res===2){meatN+=10;say('🍖 고기 +10개!');meatCheck()}
     else if(r.res===3)getFairy();
     else say('💨 꽝! 다음 보스에서 다시 도전');
@@ -362,7 +366,7 @@ function drawRoulette(){
 }
 function warpUp(D){
   maxH+=D;camY+=D;score=Math.floor(maxH/12);$('sc').textContent=score;
-  plats=[];birds=[];rocks=[];portals=[];fballs=[];bullets=[];meat=[];
+  plats=[];birds=[];rocks=[];portals=[];fballs=[];bullets=[];meat=[];ritems=[];
   if(cave)cave=null;
   dino.y=H*.62;dino.vy=JUMP;dino.squash=1;
   plats.push({x:Math.max(0,Math.min(W-PW,dino.x+dino.w/2-PW/2)),y:dino.y+dino.h+2,t:'n',vx:0});
@@ -466,6 +470,11 @@ function bossFire(b){
 function arenaJump(){const room=(H-70)-dino.h-(hpTop+80+36);const h=Math.max(40,Math.min(80,room*.28));return -Math.sqrt(2*G*h)}
 function goTrans(color,fn){trans={t:0,sw:false,fn,color};state='trans'}
 function transStep(k){const t=trans;t.t+=k;if(!t.sw&&t.t>=22){t.sw=true;t.fn()}if(t.t>=46){trans=null;state='play';last=0}}
+const RAGE_NEAR=25; // 보스 25m 앞에서는 분노가 풀리고, 분노 아이템도 나오지 않음
+function startRage(){
+  if(boss||nextBoss-score<=RAGE_NEAR){say('⚠ 보스가 가까워서 분노할 수 없어요');return}
+  rageT=240;flash=10;say('😡 분노의 공룡! 4초 동안 폭주');
+}
 function onRageEnd(){
   for(const m of rocks)if(m.rage){if(m.warn<=0&&m.y>-10&&m.y<H)smash(m.x,m.y,m.r,false);m.y=H+99}
   if(rageHits)say('💥 운석 '+rageHits+'개 박살!');rageHits=0;
@@ -1014,6 +1023,11 @@ function drawUp(){
     if(o.c>1){ctx.font='13px Jua, sans-serif';ctx.lineWidth=3;ctx.strokeText('x'+o.c,0,16);ctx.fillStyle='#fff';ctx.fillText('x'+o.c,0,16)}ctx.restore()}ctx.globalAlpha=1;
   drawShots();
   drawDino();
+  {const t=performance.now()/1000;for(const f of ritems){const y=f.y+Math.sin(t*2.4+f.a)*5;
+    const g=ctx.createRadialGradient(f.x,y,2,f.x,y,24);g.addColorStop(0,'rgba(255,90,60,.75)');g.addColorStop(1,'rgba(255,60,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,y,24,0,7);ctx.fill();
+    ctx.fillStyle='#ef4b3c';ctx.beginPath();ctx.arc(f.x,y,13,0,7);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('😡',f.x,y+6);
+    ctx.font='11px Jua, sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(60,0,0,.7)';ctx.strokeText('분노',f.x,y-17);ctx.fillStyle='#fff';ctx.fillText('분노',f.x,y-17)}}
   {const t=performance.now()/1000;for(const f of fitems)drawFairy(f.x,f.y+Math.sin(t*2+f.a)*5,t,true);
    if(fairy||rescueT>0){const tx=rescueT>0?dino.x+dino.w/2:dino.x+dino.w+14,ty=rescueT>0?dino.y-8:dino.y-6+Math.sin(t*3)*6;fair.x+=(tx-fair.x)*.15;fair.y+=(ty-fair.y)*.15;drawFairy(fair.x,fair.y,t,false)}}
   if(shoeN>0){const fx=dino.x+dino.w/2,fy=dino.y+dino.h;
