@@ -284,7 +284,6 @@ function step(k){
     if(f.k==='bolt'){if(f.warn>0){f.warn-=k;continue}f.life-=k;if(f.life<=0){f.y=H+99;continue}
       if(Math.abs(dino.x+dino.w/2-f.x)<16&&shieldT<=0){if(guard){useGuard();f.y=H+99}else return die()}continue}
     if(f.g)f.vy+=f.g*k;
-    if(f.home){f.vx+=Math.sign(dino.x+dino.w/2-f.x)*.045*k;f.vx=Math.max(-2.2,Math.min(2.2,f.vx))}
     f.x+=f.vx*k;f.y+=f.vy*k;if(f.k==='lava'&&(f.x<8||f.x>W-8)){f.vx*=-1;f.x=Math.max(8,Math.min(W-8,f.x))}
     if(Math.random()<.45*k)parts.push({x:f.x,y:f.y-f.r,vx:(Math.random()-.5),vy:-.6,l:14,c:SHOTC[f.k]||'#ff4d6d'});
     const cx=Math.max(dino.x+6,Math.min(f.x,dino.x+dino.w-6)),cy=Math.max(dino.y+4,Math.min(f.y,dino.y+dino.h-2));
@@ -463,9 +462,9 @@ function bossFire(b){
     const n=3+Math.min(3,Math.floor(L/2));
     for(let i=0;i<n;i++)fballs.push({k:'ice',x:20+Math.random()*(W-40),y:hpTop+30-i*40,vx:0,vy:3+Math.random()*1.2,r:7});
     b.fT=Math.max(60,120-L*8)*rnd();
-  }else{ // 그림자 렉스: 부채꼴 구슬 / 따라오는 구슬
-    if(b.n%2){const m=5+Math.min(3,L>>1);for(let i=0;i<m;i++){const a=Math.PI*(.15+.7*i/(m-1));fballs.push({k:'shadow',x:b.x,y:by,vx:Math.cos(a)*2.3,vy:Math.sin(a)*2.3,r:7})}}
-    else fballs.push({k:'shadow',x:b.x,y:by,vx:0,vy:2.6,home:1,r:9});
+  }else{ // 그림자 렉스: 부채꼴 구슬 (한 번씩 각도를 어긋나게 해서 틈 위치가 바뀜)
+    const m=5+Math.min(3,L>>1),off=(b.n%2)*.5/(m-1);
+    for(let i=0;i<m;i++){const a=Math.PI*(.15+.7*Math.min(1,i/(m-1)+off*(i<m-1?1:0)));fballs.push({k:'shadow',x:b.x,y:by,vx:Math.cos(a)*2.3,vy:Math.sin(a)*2.3,r:7})}
     b.fT=Math.max(50,100-L*7)*rnd();
   }
 }
