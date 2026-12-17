@@ -7,7 +7,6 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET')return;
-  if(u.pathname.includes('/outlaw/'))return; // 무법자 사냥꾼은 공룡 점프 저장본과 섞지 않음
   if(u.origin!==self.location.origin&&!OK_HOSTS.includes(u.hostname))return; // 순위표 서버 요청은 건드리지 않음
   const page=e.request.mode==='navigate'||u.pathname.endsWith('.html')||u.pathname.endsWith('/');
   if(page){ // 게임 화면: 인터넷이 되면 항상 서버의 최신 버전, 안 되면 저장본
