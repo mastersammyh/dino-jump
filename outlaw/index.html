@@ -169,6 +169,9 @@ function buildLayout(theme){
 }
 
 /* ---------- 상태 ---------- */
+const STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const SHOW_A2HS=!STANDALONE&&location.hostname.endsWith('github.io')&&/Mobi|iPhone|Android/.test(navigator.userAgent);
 let state='title',stateT=0,paused=false,time=0;
 let best=0;try{best=+(localStorage.getItem('outlawBest')||0);}catch(e){}
 let layout=buildLayout('town');
@@ -413,7 +416,7 @@ function enemyFire(e){
 function hurt(civ){
  if(invuln>0||lives<=0)return;
  if(!civ&&badge>0){badge--;invuln=0.6;shake=6;sfx('bosshit');pops.push({x:225,y:380,text:'⭐ 보안관 배지가 막았다!',color:'#ffe066',life:1.2,size:22});return;}
- lives--;combo=0;invuln=0.6;flash=0.6;shake=14;sfx(civ?'bad':'hurt');
+ lives--;combo=0;invuln=0.6;flash=0.6;shake=14;sfx(civ?'bad':'hurt');try{navigator.vibrate&&navigator.vibrate(civ?[60,40,60]:120);}catch(e){}
  if(lives<=0){setState('dying');saveBest();}
 }
 function saveBest(){if(score>best){best=score;try{localStorage.setItem('outlawBest',String(best));}catch(e){}}}
@@ -721,6 +724,7 @@ function drawOverlay(){
   rules.forEach((r,i)=>{txt(r[0],78,284+i*33,20,'#000');txt(r[1],102,284+i*33,16,'#3a1a08','left');});
   if(Math.floor(time*2)%2===0)txt('화면을 터치해서 시작',225,580,24,'#a03020');
   txt('내 최고 기록  '+best,225,614,15,'#6a3a18');
+  if(SHOW_A2HS)txt(IS_IOS?'📲 사파리 공유 → 홈 화면에 추가하면 앱처럼!':'📲 메뉴 → 홈 화면에 추가하면 앱처럼!',225,H-24,13,'#fff3d0','center',null,3);
   ctx.fillStyle='rgba(255,255,255,.15)';rr(BTN.mute.x,BTN.mute.y,BTN.mute.w,BTN.mute.h,10);ctx.fill();txt(muted?'🔇':'🔊',BTN.mute.x+22,BTN.mute.y+23,20,'#fff');
  }
  if(state==='over'){
@@ -745,6 +749,11 @@ function drawOverlay(){
 function render(){
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1a0f08';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.setTransform(dpr*sc,0,0,dpr*sc,ox*dpr,oy*dpr);
+ {const ec={town:['#f0a860','#c18d4c'],train:['#7fb2d8','#a8723e'],mine:['#120c08','#2e2016'],fort:['#10162e','#2e2419']}[layout.theme]||['#2a1a10','#2a1a10'];
+  const ext=Math.ceil(oy/sc)+2,exw=Math.ceil(ox/sc)+2;
+  ctx.fillStyle=ec[0];ctx.fillRect(-exw,-ext,W+exw*2,ext+2);ctx.fillStyle=ec[1];ctx.fillRect(-exw,H-2,W+exw*2,ext+2);
+  if(state!=='title'){ctx.fillStyle='rgba(30,18,10,.82)';ctx.fillRect(-exw,-ext,W+exw*2,ext);}
+  const dark=['over','shop','win'].includes(state)||paused||rankOpen;if(dark||state==='title'){ctx.fillStyle=state==='title'?'rgba(20,10,4,.45)':'rgba(20,10,4,.6)';ctx.fillRect(-exw,-ext,W+exw*2,ext);ctx.fillRect(-exw,H,W+exw*2,ext);}}
  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
  ctx.save();if(shake>0)ctx.translate(rnd(-shake,shake)*0.5,rnd(-shake,shake)*0.5);
  drawScene();
@@ -939,6 +948,7 @@ window.__lbFail=()=>{clearTimeout(lbT);rkStatus=offMsg;renderRanks();};
 renderRanks();
 if(window.__lbApi)window.__lbInit(window.__lbApi);
 resize();
+if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 
 let last=performance.now();
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);render();requestAnimationFrame(frame);}
